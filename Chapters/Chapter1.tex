@@ -22,7 +22,7 @@ Existe una amplia variedad de sistemas embebidos en la actualidad. Se encuentran
 
 Un sistema embebido es un sistema computacional orientado a una función acotada, integrado en un producto mayor y sujeto a límites de tamaño, consumo, costo y tiempo de respuesta. A diferencia de un equipo de uso general, el hardware y el software se conciben de forma conjunta para adquirir señales, controlar un proceso o registrar información en tiempo acotado.
 
-En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de aplicación. Uno de ellos es la telemetría vehicular, que concentra la adquisición, sincronización, almacenamiento, y transmisión de magnitudes cinemáticas y físicas. En la figura~\ref{fig:telemetria-vehicular-conceptual} se representa de forma esquemática la cadena típica en la que intervienen el vehículo, un dispositivo embebido que adquiere y registra datos, y una etapa de visualización de la información para el usuario. En competición y en flotas profesionales, este tipo de soluciones están ampliamente extendidas. En el uso particular del conductor, la demanda se orienta hacia equipos compactos, confiables, y de costo moderado \citep{garcia2026_moto_telemetry}.
+En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de aplicación. Uno de ellos es la telemetría vehicular, que concentra la adquisición, sincronización, almacenamiento y transmisión de magnitudes cinemáticas y físicas. La figura~\ref{fig:telemetria-vehicular-conceptual} representa de forma esquemática la cadena típica en la que intervienen el vehículo, un dispositivo embebido que adquiere y registra datos, y una etapa de visualización de la información para el usuario. En competición y en flotas profesionales, este tipo de soluciones están ampliamente extendidas. En el uso particular del conductor, la demanda se orienta hacia equipos compactos, confiables y de costo moderado \citep{garcia2026_moto_telemetry}.
 
 \begin{figure}[H]
 	\centering
@@ -47,9 +47,9 @@ La motivación del trabajo es cubrir esa brecha con un sistema embebido dedicado
 \section{Estado del arte}
 \label{sec:estado-arte}
 
-Durante el relevamiento sobre telemetría embebida en motocicletas se constató que el mercado profesional está dominado por plataformas cerradas, probadas en competición y en desarrollo de producto \citep{garcia2026_moto_telemetry}. Fabricantes como AiM Technologies, MoTeC y 2D Datarecording ofrecen dispositivos con unidad de medición inercial integrada, posicionamiento global, interfaces de bus de área de controlador (CAN), y software propietario de análisis \citep{aim_evo5}\citep{aim_mxl2}\citep{motec_c187}\citep{data2d_moto}. Esas soluciones alcanzan alta confiabilidad, pero suelen implicar costos elevados, formatos de datos poco abiertos y poca extensibilidad para algoritmos propios de análisis de conducción.
+Durante el relevamiento sobre telemetría embebida en motocicletas se constató que el mercado profesional está dominado por plataformas cerradas, probadas en competición y en desarrollo de producto \citep{garcia2026_moto_telemetry}. Fabricantes como AiM Technologies, MoTeC y 2D Datarecording ofrecen dispositivos con unidad de medición inercial integrada, posicionamiento global, interfaces de bus de área de controlador (CAN) y software propietario de análisis \citep{aim_evo5}\citep{aim_mxl2}\citep{motec_c187}\citep{data2d_moto}. Esas soluciones alcanzan alta confiabilidad, pero suelen implicar costos elevados, formatos de datos poco abiertos y poca extensibilidad para algoritmos propios de análisis de conducción.
 
-En la tabla~\ref{tab:comercial-telemetria} se resume un conjunto de las alternativas comerciales de nivel profesional relevadas.
+La tabla~\ref{tab:comercial-telemetria} resume un conjunto de las alternativas comerciales de nivel profesional relevadas.
 
 \begin{table}[H]
 	\centering
@@ -59,16 +59,16 @@ En la tabla~\ref{tab:comercial-telemetria} se resume un conjunto de las alternat
 		\toprule
 		\textbf{Producto} & \textbf{Fabricante} & \textbf{Capacidades principales} & \textbf{Limitaciones} \\
 		\midrule
-		EVO5 \citep{aim_evo5} & AiM Technologies & Canales configurables, posicionamiento global, bus CAN, y software Race Studio & Arquitectura cerrada. Costo elevado en configuraciones completas \\
-		MXL2 \citep{aim_mxl2} & AiM Technologies & Acelerómetro y giroscopio internos, posicionamiento global, entradas analógicas, y memoria interna & Mismo ecosistema propietario \\
-		C187 \citep{motec_c187} & MoTeC & Display a color, registro de datos, posicionamiento global, y software MoTeC i2 & Enfoque competición. Hardware y licencias de alto costo \\
-		Sticklogger V2/V3/V4 \citep{data2d_moto} & 2D Datarecording & Registro en memoria USB 3.0, señales CAN, analógicas, y digitales, y configuración vía USB & Plataforma cerrada. Enfoque competición y entornos exigentes \\
+		EVO5 \citep{aim_evo5} & AiM Technologies & Canales configurables, posicionamiento global, bus CAN y software Race Studio & Arquitectura cerrada. Costo elevado en configuraciones completas \\
+		MXL2 \citep{aim_mxl2} & AiM Technologies & Acelerómetro y giroscopio internos, posicionamiento global, entradas analógicas y memoria interna & Mismo ecosistema propietario \\
+		C187 \citep{motec_c187} & MoTeC & Display a color, registro de datos, posicionamiento global y software MoTeC i2 & Enfoque competición. Hardware y licencias de alto costo \\
+		Sticklogger V2/V3/V4 \citep{data2d_moto} & 2D Datarecording & Registro en memoria USB 3.0, señales CAN, analógicas, digitales y configuración vía USB & Plataforma cerrada. Enfoque competición y entornos exigentes \\
 		\bottomrule
 	\end{tabular}
 	\label{tab:comercial-telemetria}
 \end{table}
 
-En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones, y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisenorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD, y enlace celular \citep{garcia2026_moto_telemetry}. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
+En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisenorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD y enlace celular \citep{garcia2026_moto_telemetry}. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
 
 %----------------------------------------------------------------------------------------
 \section{Objetivos del trabajo}
@@ -92,7 +92,7 @@ Los objetivos específicos fueron los siguientes:
 	\item Implementar almacenamiento persistente en una tarjeta de memoria removible, con formatos de registro que permitan un análisis posterior.
 	\item Establecer comunicación BLE con la aplicación móvil para la transferencia de telemetría.
 	\item Incorporar lógica para identificar maniobras de conducción relevantes a partir de las señales adquiridas, como base para puntuación y alertas.
-	\item Verificar el funcionamiento del sistema mediante ensayos sobre el hardware, el firmware, y la integración con la aplicación móvil.
+	\item Verificar el funcionamiento del sistema mediante ensayos sobre el hardware, el firmware y la integración con la aplicación móvil.
 \end{enumerate}
 
 \subsection{Alcance}
@@ -104,4 +104,4 @@ En el firmware se incluyó un sistema operativo de tiempo real para ejecutar de 
 
 La arquitectura de bloques del dispositivo y la interconexión de periféricos se presentan en el capítulo~\ref{Chapter2}.
 
-Quedaron fuera del alcance cualquier tipo de certificación u homologación del dispositivo, la conexión con la electrónica de la motocicleta mediante bus CAN u otros enlaces de diagnóstico, y el uso de servicios en la nube para almacenamiento remoto. Tampoco se buscó igualar el desempeño ni el costo de dispositivos comerciales de competición. El foco fue proveer una solución extensible y de costo moderado para conductores particulares.
+Quedaron fuera del alcance cualquier tipo de certificación u homologación del dispositivo, la conexión con la electrónica de la motocicleta mediante bus CAN u otros enlaces de diagnóstico y el uso de servicios en la nube para almacenamiento remoto. Tampoco se buscó igualar el desempeño ni el costo de dispositivos comerciales de competición. El foco fue proveer una solución extensible y de costo moderado para conductores particulares.
