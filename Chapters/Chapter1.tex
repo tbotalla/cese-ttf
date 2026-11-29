@@ -22,11 +22,11 @@ Existe una amplia variedad de sistemas embebidos en la actualidad. Se encuentran
 
 Un sistema embebido es un sistema computacional orientado a una función acotada, integrado en un producto mayor y sujeto a límites de tamaño, consumo, costo y tiempo de respuesta. A diferencia de un equipo de uso general, el hardware y el software se conciben de forma conjunta para adquirir señales, controlar un proceso o registrar información en tiempo acotado.
 
-En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de aplicación. Uno de ellos es la telemetría vehicular, que concentra la adquisición, sincronización, almacenamiento y transmisión de magnitudes cinemáticas y físicas. La figura~\ref{fig:telemetria-vehicular-conceptual} representa de forma esquemática la cadena típica en la que intervienen el vehículo, un dispositivo embebido que adquiere y registra datos, y una etapa de visualización de la información para el usuario. En competición y en flotas profesionales, este tipo de soluciones están ampliamente extendidas. En el uso particular del conductor, la demanda se orienta hacia equipos compactos, confiables y de costo moderado \citep{garcia2026_moto_telemetry}.
+En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de aplicación. Uno de ellos es la telemetría vehicular, que concentra la adquisición, sincronización, almacenamiento y transmisión de magnitudes cinemáticas y físicas. La figura~\ref{fig:telemetria-vehicular-conceptual} representa de forma esquemática la cadena típica en la que intervienen el vehículo, un dispositivo embebido que adquiere y registra datos y una etapa de visualización de la información para el usuario. En competición y en flotas profesionales, este tipo de soluciones están ampliamente extendidas. En el uso particular del conductor, la demanda se orienta hacia equipos compactos, confiables y de costo moderado \citep{garcia2026_moto_telemetry}.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=\textwidth]{Figures/telemetria-vehicular-conceptual.png}
+	\includegraphics[width=1.05\textwidth]{Figures/telemetria-vehicular-conceptual.png}
 	\caption{Vista conceptual de un sistema de telemetría vehicular.}
 	\label{fig:telemetria-vehicular-conceptual}
 \end{figure}
@@ -49,6 +49,8 @@ La motivación del trabajo es cubrir esa brecha con un sistema embebido dedicado
 
 Durante el relevamiento sobre telemetría embebida en motocicletas se constató que el mercado profesional está dominado por plataformas cerradas, probadas en competición y en desarrollo de producto \citep{garcia2026_moto_telemetry}. Fabricantes como AiM Technologies, MoTeC y 2D Datarecording ofrecen dispositivos con unidad de medición inercial integrada, posicionamiento global, interfaces de bus de área de controlador (CAN) y software propietario de análisis \citep{aim_evo5}\citep{aim_mxl2}\citep{motec_c187}\citep{data2d_moto}. Esas soluciones alcanzan alta confiabilidad, pero suelen implicar costos elevados, formatos de datos poco abiertos y poca extensibilidad para algoritmos propios de análisis de conducción.
 
+En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisensorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD y enlace celular \citep{garcia2026_moto_telemetry}. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
+
 La tabla~\ref{tab:comercial-telemetria} resume un conjunto de las alternativas comerciales de nivel profesional relevadas.
 
 \begin{table}[H]
@@ -67,8 +69,6 @@ La tabla~\ref{tab:comercial-telemetria} resume un conjunto de las alternativas c
 	\end{tabular}
 	\label{tab:comercial-telemetria}
 \end{table}
-
-En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisenorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD y enlace celular \citep{garcia2026_moto_telemetry}. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
 
 %----------------------------------------------------------------------------------------
 \section{Objetivos del trabajo}

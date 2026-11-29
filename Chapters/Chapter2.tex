@@ -10,43 +10,26 @@ Este capítulo presenta las tecnologías de hardware y de software de terceros q
 
 La plataforma de desarrollo seleccionada fue la placa NUCLEO-F446RE \citep{st_nucleo_f446re}, que integra el microcontrolador STM32F446RET6 en encapsulado LQFP64 \citep{st_stm32f446re}. El núcleo es un procesador ARM Cortex-M4 con unidad de punto flotante y periféricos orientados a adquisición de datos, temporización y comunicación serie.
 
-Según la documentación del fabricante, el STM32F446RET6 admite frecuencias de reloj de hasta 180 MHz y dispone de controladores USART (del inglés \textit{Universal Synchronous/Asynchronous Receiver Transmitter}), I2C (del inglés \textit{Inter-Integrated Circuit}), SPI (del inglés \textit{Serial Peripheral Interface}), acceso directo a memoria (DMA, del inglés \textit{Direct Memory Access}), temporizadores de propósito general y un IWDG (del inglés \textit{Independent Watchdog}). En la placa NUCLEO-F446RE se integra un depurador ST-LINK con puerto serie virtual, habitual en etapas de depuración.
-
-La elección de esta familia se fundamentó en la disponibilidad de varios buses serie en los conectores de prototipado, la compatibilidad con middleware publicado por STMicroelectronics y la documentación de referencia para la línea STM32F4. El STM32F446RET6 posee 512 KiB de memoria flash y 128 KiB de SRAM, varias instancias USART, I2C y SPI operables en paralelo, y un margen de frecuencia de reloj adecuado para sostener adquisición multicanal sin saturar el procesador. La placa NUCLEO-F446RE expone esos periféricos mediante los conectores Arduino y Morpho y deja margen de expansión respecto del conjunto previsto para el prototipo. La figura~\ref{fig:nucleo-f446re} muestra la placa de desarrollo empleada.
+Según la documentación del fabricante, el STM32F446RET6 admite frecuencias de reloj de hasta 180 MHz y dispone de controladores USART (del inglés \textit{Universal Synchronous/Asynchronous Receiver Transmitter}), I2C (del inglés \textit{Inter-Integrated Circuit}), SPI (del inglés \textit{Serial Peripheral Interface}), acceso directo a memoria (DMA, del inglés \textit{Direct Memory Access}), temporizadores de propósito general y un IWDG (del inglés \textit{Independent Watchdog}). En la placa NUCLEO-F446RE se integra un depurador ST-LINK con puerto serie virtual, habitual en etapas de depuración. El STM32F446RET6 posee 512 KiB de memoria flash y 128 KiB de SRAM, varias instancias USART, I2C y SPI operables en paralelo y un margen de frecuencia de reloj adecuado para sostener adquisición multicanal sin saturar el procesador. La figura~\ref{fig:nucleo-f446re} muestra la placa NUCLEO-F446RE empleada como base del prototipo.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.72\textwidth]{Figures/nucleo-f446re.png}
+	\includegraphics[width=0.52\textwidth, angle=90, origin=c]{Figures/nucleo-f446re.png}
 	\caption[Placa NUCLEO-F446RE]{Placa de desarrollo NUCLEO-F446RE \citep{st_nucleo_f446re}.}
 	\label{fig:nucleo-f446re}
 \end{figure}
 
+La elección de esta familia se fundamentó en la disponibilidad de varios buses serie en los conectores de prototipado, la compatibilidad con middleware publicado por STMicroelectronics y la documentación de referencia para la línea STM32F4. La placa expone esos periféricos mediante los conectores Arduino y Morpho y deja margen de expansión respecto del conjunto previsto para el prototipo.
+
 \subsection{Herramientas de desarrollo y depuración}
 
-Además, la plataforma se complementa con el ecosistema STM32Cube de STMicroelectronics. STM32CubeMX es la utilidad gráfica para definir pines, relojes e instancias de periféricos en el microcontrolador. STM32CubeIDE \citep{st_stm32cubeide} agrupa el editor de código, el depurador y el compilador cruzado GNU para ARM (\texttt{arm-none-eabi-gcc}). Ambas herramientas permiten generar y mantener proyectos basados en la capa HAL.
+La plataforma se complementa con el ecosistema STM32Cube de STMicroelectronics. STM32CubeMX es la utilidad gráfica para definir pines, relojes e instancias de periféricos en el microcontrolador. STM32CubeIDE \citep{st_stm32cubeide} agrupa el editor de código, el depurador y el compilador cruzado GNU para ARM (\texttt{arm-none-eabi-gcc}). Ambas herramientas permiten generar y mantener proyectos basados en la capa HAL.
 
 %----------------------------------------------------------------------------------------
 \section{Componentes y módulos externos}
 \label{sec:componentes-externos}
 
-El prototipo incorpora módulos de adquisición, comunicación y almacenamiento cableados al microcontrolador: receptor GNSS \citep{gnss_overview}, unidad inercial de seis ejes, transceptor Bluetooth de baja energía y tarjeta microSD. Esos periféricos usan buses serie del tipo UART (del inglés \textit{Universal Asynchronous Receiver Transmitter}), I2C y SPI. En la tabla~\ref{tab:componentes-externos} se resume la función de cada elemento y el tipo de interfaz física que expone.
-
-\begin{table}[H]
-	\centering
-	\caption[Módulos del prototipo]{Módulos externos del prototipo y su función.}
-	\setlength{\tabcolsep}{4pt}
-	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
-		\toprule
-		\textbf{Módulo} & \textbf{Función} & \textbf{Interfaz física} & \textbf{Características relevantes} \\
-		\midrule
-		NEO-M8N & Posicionamiento GNSS & UART & Salida de tramas en formato NMEA. Alimentación 3.3 V típica \citep{ublox_neo_m8n} \\
-		LSM6DSO & Medición inercial (6 ejes) & I2C & Acelerómetro y giroscopio integrados. Dirección I2C configurable \citep{st_lsm6dso} \\
-		HC-10 (BT05) & Enlace Bluetooth & UART & Módulo transparente hacia un controlador BLE en el extremo móvil \citep{hc10_bt05} \\
-		Tarjeta microSD & Memoria removible & SPI & Soporta sistemas de archivos FAT en aplicaciones embebidas \\
-		\bottomrule
-	\end{tabularx}
-	\label{tab:componentes-externos}
-\end{table}
+El prototipo incorpora módulos de adquisición, comunicación y almacenamiento cableados al microcontrolador: receptor GNSS \citep{gnss_overview}, unidad inercial de seis ejes, transceptor Bluetooth de baja energía y tarjeta microSD. Esos periféricos usan buses serie del tipo UART (del inglés \textit{Universal Asynchronous Receiver Transmitter}), I2C y SPI.
 
 El receptor NEO-M8N \citep{ublox_neo_m8n} es un módulo GNSS orientado a navegación y registro de posición. Entrega sentencias en formato NMEA \citep{nmea_0183}, estándar ampliamente difundido para intercambio de datos de posicionamiento y tiempo. La figura~\ref{fig:neo-m8n-modulo} ilustra el módulo empleado.
 
@@ -77,6 +60,26 @@ El módulo HC-10 (variante BT05 sobre CC2541) \citep{hc10_bt05} se enlaza al mic
 
 La tarjeta microSD se emplea como medio de almacenamiento masivo removible. En aplicaciones embebidas suele conectarse por bus SPI y utilizarse junto con un middleware de sistema de archivos FAT que administra el contenido en bloques.
 
+La tabla~\ref{tab:componentes-externos} resume la función de cada módulo y el tipo de interfaz física que expone.
+
+\begin{table}[H]
+	\centering
+	\caption[Módulos del prototipo]{Módulos externos del prototipo y su función.}
+	\setlength{\tabcolsep}{4pt}
+	\small
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Módulo} & \textbf{Función} & \textbf{Interfaz física} & \textbf{Características relevantes} \\
+		\midrule
+		NEO-M8N & Posicionamiento GNSS & UART & Salida de tramas en formato NMEA. Alimentación 3.3 V típica \citep{ublox_neo_m8n} \\
+		LSM6DSO & Medición inercial (6 ejes) & I2C & Acelerómetro y giroscopio integrados. Dirección I2C configurable \citep{st_lsm6dso} \\
+		HC-10 (BT05) & Enlace Bluetooth & UART & Módulo transparente hacia un controlador BLE en el extremo móvil \citep{hc10_bt05} \\
+		Tarjeta microSD & Memoria removible & SPI & Soporta sistemas de archivos FAT en aplicaciones embebidas \\
+		\bottomrule
+	\end{tabularx}
+	\label{tab:componentes-externos}
+\end{table}
+
 %----------------------------------------------------------------------------------------
 \section{Sistema operativo y middleware}
 \label{sec:rtos-middleware}
@@ -98,7 +101,7 @@ La capa HAL expone rutinas de configuración y tipos comunes para UART, I2C y SP
 
 \subsection{Stack web en el teléfono móvil}
 
-En el extremo móvil intervienen tecnologías web estándar. Una aplicación web progresiva (PWA, del inglés \textit{Progressive Web App}) \citep{mdn_pwa} se despliega en el navegador y ofrece una experiencia similar a la de una aplicación móvil nativa, sin requerir instalación desde una tienda oficial de aplicaciones. React \citep{react} es una biblioteca para construir interfaces por componentes, y Vite \citep{vite} una herramienta de empaquetado y servidor de desarrollo para el ecosistema JavaScript.
+En el extremo móvil intervienen tecnologías web estándar. Una aplicación web progresiva (PWA, del inglés \textit{Progressive Web App}) \citep{mdn_pwa} se despliega en el navegador y ofrece una experiencia similar a la de una aplicación móvil nativa, sin requerir instalación desde una tienda oficial de aplicaciones. React \citep{react} es una biblioteca para construir interfaces por componentes y Vite \citep{vite} una herramienta de empaquetado y servidor de desarrollo para el ecosistema JavaScript.
 
 La API Web Bluetooth \citep{w3c_web_bluetooth} permite enlazar una página web con periféricos BLE compatibles desde el propio navegador. Para mapas interactivos se emplean bibliotecas como Leaflet \citep{leaflet}. El diseño concreto del dispositivo móvil, el flujo de datos y la integración con el módulo HC-10 se describen en el capítulo~\ref{Chapter3}.
 

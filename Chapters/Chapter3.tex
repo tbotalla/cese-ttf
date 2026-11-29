@@ -10,7 +10,7 @@ El capítulo se organiza en cinco ejes alineados con la estructura del proyecto.
 \section{Arquitectura del sistema}
 \label{sec:arquitectura-sistema}
 
-La arquitectura del prototipo se presenta en un recorrido de cuatro pasos encadenados. La figura~\ref{fig:arquitectura-dos-partes-cap3} sitúa primero las dos partes del sistema y el tipo de acoplamiento entre ellas. La figura~\ref{fig:interconexion-buses-cap3} detalla el lado embebido como bloques cableados al microcontrolador. La figura~\ref{fig:capas-software-cap3} contrasta a continuación las capas de software en el integrado y en el teléfono. El recorrido cierra con el uso de la memoria interna del integrado, donde residen el firmware y los datos activos durante la ejecución.
+La arquitectura del prototipo se presenta en un recorrido encadenado. En primer lugar, la figura~\ref{fig:arquitectura-dos-partes-cap3} sitúa las dos partes del sistema y el tipo de acoplamiento entre ellas. A continuación, cada subsección desarrolla un aspecto del diseño con su figura correspondiente y el apartado final resume el uso de la memoria interna del integrado, donde residen el firmware y los datos activos durante la ejecución.
 
 Tal como resume la figura~\ref{fig:arquitectura-dos-partes-cap3}, el dispositivo embebido en la motocicleta adquiere datos inerciales y de posicionamiento, registra series temporales en almacenamiento local y expone un enlace serie hacia un módulo BLE. El teléfono móvil concentra la interfaz de usuario, la visualización cartográfica y la recepción de telemetría cuando existe emparejamiento inalámbrico. Esa distribución, de acoplamiento flexible, preserva el registro autónomo aun si el conductor no abre la aplicación web.
 
@@ -21,7 +21,7 @@ Tal como resume la figura~\ref{fig:arquitectura-dos-partes-cap3}, el dispositivo
 	\label{fig:arquitectura-dos-partes-cap3}
 \end{figure}
 
-La figura anterior fija roles y flujos de información entre el vehículo y el teléfono. El resto de esta sección profundiza el detalle y desglosa primero el hardware lógico del bloque embebido, luego el software en ambos extremos y, al final, los recursos de memoria del integrado.
+La figura anterior fija roles y flujos de información entre el vehículo y el teléfono.
 
 \subsection{Interconexión de módulos}
 
@@ -34,7 +34,7 @@ En el dispositivo embebido del prototipo el procesamiento se concentró en el mi
 	\label{fig:interconexion-buses-cap3}
 \end{figure}
 
-Cada módulo utiliza el bus serie indicado en el diagrama: NEO-M8N por USART1, LSM6DSO por I2C1, HC-10 por USART3 y microSD por SPI2. La tabla~\ref{tab:parametros-buses} de la sección~\ref{sec:comunicaciones-implementacion} detalla instancias, velocidades y rol de cada enlace en el firmware. Las secciones~\ref{sec:diseno-hardware} y~\ref{sec:comunicaciones-implementacion} presentan el cableado físico y el comportamiento de cada interfaz.
+Cada módulo utiliza el bus serie indicado en el diagrama: NEO-M8N por USART1, LSM6DSO por I2C1, HC-10 por USART3 y microSD por SPI2. El cableado físico y la parametrización de instancias y velocidades se documentan en las secciones~\ref{sec:diseno-hardware} y~\ref{sec:comunicaciones-implementacion}.
 
 \subsection{Arquitectura de software}
 
@@ -58,7 +58,7 @@ El código del firmware reside en la memoria flash interna. En la SRAM se ubican
 \section{Diseño del hardware}
 \label{sec:diseno-hardware}
 
-Tras la vista lógica de la sección~\ref{sec:arquitectura-sistema}, esta sección traduce esos bloques a un diseño eléctrico y a un circuito impreso apto para montar en el vehículo. En primer lugar se presenta el esquemático. En segundo lugar se muestra el PCB que integra conectores, alimentación y rutas hacia los periféricos del diagrama en bloques.
+Tras la vista lógica de la sección~\ref{sec:arquitectura-sistema}, esta sección presenta el diseño eléctrico y el circuito impreso del prototipo. El esquemático se expone en el apartado siguiente y el PCB que integra conectores, alimentación y rutas hacia los periféricos en el posterior.
 
 \subsection{Esquema eléctrico}
 
@@ -90,11 +90,9 @@ El firmware implementó las funciones del dispositivo embebido descritas en la s
 
 \subsection{Organización en módulos}
 
-La lógica embebida se reparte en controladores que encapsulan cada periférico y en tareas de FreeRTOS que orquestan el muestreo y la publicación de datos. Los módulos \texttt{gps} y \texttt{lsm6dso} abstraen la lectura de GNSS y de la IMU. El módulo \texttt{bt\_module} concentra el envío por USART3. El módulo \texttt{sd\_logger}, junto con FatFs, administra el fichero CSV en la tarjeta microSD. Esos controladores concentran el acceso al hardware, mientras que las tareas del planificador actúan como objetos activos. Cada una ejecuta un ciclo de trabajo propio, con prioridad asignada, y entrega datos al resto del firmware mediante colas y señales del kernel.
+La lógica embebida se reparte en controladores que encapsulan cada periférico y en tareas de FreeRTOS que orquestan el muestreo y la publicación de datos. Los módulos \texttt{gps} y \texttt{lsm6dso} abstraen la lectura de GNSS y de la IMU. El módulo \texttt{bt\_module} concentra el envío por USART3. El módulo \texttt{sd\_logger}, junto con FatFs, administra el fichero CSV en la tarjeta microSD. Esos controladores concentran el acceso al hardware, mientras que las tareas del planificador actúan como objetos activos. Cada una ejecuta un ciclo de trabajo propio, con prioridad asignada y entrega datos al resto del firmware mediante colas y señales del kernel.
 
 Tras la inicialización del hardware y el arranque del planificador del sistema operativo de tiempo real, coexisten objetos activos dedicados a la adquisición y análisis de NMEA, la lectura periódica de la IMU, el registro en la tarjeta microSD y el enlace Bluetooth. Las tareas que acceden al bus SPI de la tarjeta serializan el acceso al medio mediante un mutex (del inglés \textit{mutual exclusion}) del RTOS para evitar corrupción de ficheros. Los eventos entre módulos se canalizan con colas y temporizadores de software del kernel. La figura~\ref{fig:cap3-flujo-firmware} resume el encadenamiento desde el periférico hasta las estructuras de telemetría y el resto de objetos activos. En ella se representa el flujo de la IMU (LSM6DSO) como ejemplo ilustrativo del patrón. Ese esquema de controlador, tarea y colas se repite con el GNSS, el registro en microSD y el enlace Bluetooth.
-
-El IWDG del microcontrolador se habilita en el arranque como supervisión ante bloqueos del software. Una tarea dedicada del RTOS ejecuta un ciclo periódico que refresca el contador del IWDG antes de que venza el margen configurado. Si una falla impide esa actualización, el hardware reinicia el MCU y el firmware vuelve a iniciar la adquisición y el registro sin intervención manual. Esa capa complementa el reparto de prioridades del planificador y reduce el riesgo de dejar el prototipo inoperante en marcha.
 
 \begin{figure}[H]
 	\centering
@@ -103,11 +101,13 @@ El IWDG del microcontrolador se habilita en el arranque como supervisión ante b
 	\label{fig:cap3-flujo-firmware}
 \end{figure}
 
+El IWDG del microcontrolador se habilita en el arranque como supervisión ante bloqueos del software. Una tarea dedicada del RTOS ejecuta un ciclo periódico que refresca el contador del IWDG antes de que venza el margen configurado. Si una falla impide esa actualización, el hardware reinicia el MCU y el firmware vuelve a iniciar la adquisición y el registro sin intervención manual. Esa capa complementa el reparto de prioridades del planificador y reduce el riesgo de dejar el prototipo inoperante en marcha.
+
 %----------------------------------------------------------------------------------------
 \section{Comunicaciones e interfaces}
 \label{sec:comunicaciones-implementacion}
 
-Esta sección documenta cómo se enlazan los buses del microcontrolador con cada módulo, qué trama de telemetría intercambian el firmware y el teléfono, y qué canal queda previsto para depuración. En primer lugar se resume la asignación de instancias USART, I2C y SPI. En segundo lugar se describe el protocolo de telemetría en \texttt{JSON} sobre el enlace Bluetooth. Por último se describe el puerto serie de depuración.
+Esta sección documenta cómo se enlazan los buses del microcontrolador con cada módulo, qué trama de telemetría intercambian el firmware y el teléfono y qué canal queda previsto para depuración. En primer lugar se resume la asignación de instancias USART, I2C y SPI. En segundo lugar se describe el protocolo de telemetría en \texttt{JSON} sobre el enlace Bluetooth. Por último se describe el puerto serie de depuración.
 
 \subsection{Asignación de periféricos}
 
@@ -142,9 +142,9 @@ En USART3 el módulo HC-10 funciona como túnel serie hacia el teléfono. El mic
 
 Una tarea de enlace publica la telemetría en formato \texttt{JSON}. Cada ciclo emite una única trama, una línea de texto por muestra, que reúne en un único objeto las magnitudes inerciales y las de posicionamiento. La trama incluye aceleraciones y velocidades angulares en los tres ejes, temperatura de la IMU con enteros escalados, tipo de fijación GNSS derivado de las sentencias NMEA (sin posición, fijación en dos dimensiones, fijación en tres dimensiones con altitud o fijación con corrección diferencial), coordenadas geográficas, altitud, velocidad sobre el suelo, cantidad de satélites en uso y rumbo. No se definió un protocolo binario propietario sobre el UART.
 
-En SPI2 las transferencias en bloque hacia la tarjeta se realizan con DMA bajo FatFs para reducir la carga del núcleo durante la escritura del fichero CSV. Cada registro incluye una marca temporal en milisegundos, la hora UTC cuando el receptor GNSS dispone de fecha y hora válidas, las tres componentes de aceleración y de velocidad angular, y la temperatura de la IMU. La primera fila del archivo declara las columnas correspondientes y las sucesivas se alinean al período de muestreo configurado en el firmware.
+En SPI2 las transferencias en bloque hacia la tarjeta se realizan con DMA bajo FatFs para reducir la carga del núcleo durante la escritura del fichero CSV. Cada registro incluye una marca temporal en milisegundos, la hora UTC cuando el receptor GNSS dispone de fecha y hora válidas, las tres componentes de aceleración y de velocidad angular y la temperatura de la IMU. La primera fila del archivo declara las columnas correspondientes y las sucesivas se alinean al período de muestreo configurado en el firmware.
 
-La figura~\ref{fig:cap3-formato-mensaje} representa la organización de la trama \texttt{JSON}. La figura~\ref{fig:cap3-secuencia-comunicacion} ilustra la secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil.
+La organización de campos en la trama \texttt{JSON} y la secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resumen en las figuras~\ref{fig:cap3-formato-mensaje} y~\ref{fig:cap3-secuencia-comunicacion}, respectivamente.
 
 \begin{figure}[H]
 	\centering
@@ -179,13 +179,13 @@ El prototipo se cierra con la aplicación en el teléfono y con el recorrido de 
 \subsection{Dispositivo móvil}
 \label{sec:dispositivo-movil}
 
-La interfaz del usuario se desarrolló como una aplicación web progresiva (PWA) con React \citep{react} y Vite \citep{vite}, accesible desde el navegador sin publicar un binario en las tiendas de aplicaciones. El enlace con el prototipo embebido reutiliza el flujo \texttt{JSON} descrito en la sección~\ref{sec:protocolo-telemetria-serie}. En el teléfono las tramas atraviesan la pila BLE del módulo HC-10 antes de alimentar la capa de presentación.
+La interfaz del usuario se desarrolló como una aplicación web progresiva (PWA) con React \citep{react} y Vite \citep{vite}, accesible desde el navegador sin publicar un binario en las tiendas de aplicaciones. El enlace con el prototipo embebido reutiliza el flujo \texttt{JSON} descrito en la sección~\ref{sec:protocolo-telemetria-serie}. La radio BLE reside en el módulo HC-10 (controlador CC2541): el STM32 solo intercambia octetos por UART y el módulo los expone por GATT. En el teléfono, la API Web Bluetooth del navegador se conecta a ese periférico y entrega las notificaciones a la capa de la PWA; no actúa como puente BLE hacia el vehículo.
 
-En el navegador compatible se emplea la API Web Bluetooth \citep{w3c_web_bluetooth} para emparejar el HC-10. La selección del periférico filtra por el servicio GATT (del inglés \textit{Generic Attribute Profile}) de tipo UART del BT05, con identificador 0xFFE0, y por el prefijo habitual del nombre visible en el escaneo. Tras abrir la conexión GATT con el CC2541, la aplicación accede al servicio primario 0xFFE0 y suscribe notificaciones sobre la característica 0xFFE1, que el módulo asocia al puerto serie transparente hacia el STM32.
+En el navegador compatible se emplea la API Web Bluetooth \citep{w3c_web_bluetooth} para emparejar el HC-10. La selección del periférico filtra por el servicio GATT (del inglés \textit{Generic Attribute Profile}) de tipo UART del BT05, con identificador 0xFFE0 y por el prefijo habitual del nombre visible en el escaneo. Tras abrir la conexión GATT con el CC2541, la aplicación accede al servicio primario 0xFFE0 y suscribe notificaciones sobre la característica 0xFFE1, que el módulo asocia al puerto serie transparente hacia el STM32.
 
 Cada notificación entrega un fragmento de octetos que la capa de lectura decodifica como texto UTF-8 y acumula en un búfer de líneas. El separador de fin de línea parte los fragmentos hasta reconstruir tramas completas, de forma análoga al ensamblado de sentencias NMEA en el firmware. Las líneas que comienzan con llave se interpretan como la trama única de telemetría en \texttt{JSON} y se validan los campos previstos antes de incorporar la muestra al estado de la aplicación. Las tramas mal formadas se descartan sin interrumpir la sesión.
 
-Cada trama válida actualiza un estado central de telemetría que reúne en una única muestra datos inerciales y de posicionamiento. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador.
+Cada trama válida actualiza un estado central de telemetría que reúne en una única muestra datos inerciales y de posicionamiento. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador. La figura~\ref{fig:cap3-ui-movil} anticipa una vista conceptual de esa interfaz en el teléfono.
 
 \begin{figure}[H]
 	\centering
@@ -197,13 +197,9 @@ Cada trama válida actualiza un estado central de telemetría que reúne en una 
 	\label{fig:cap3-ui-movil}
 \end{figure}
 
-La figura~\ref{fig:cap3-ui-movil} representa una vista conceptual de esa interfaz en el teléfono.
-
 \subsection{Flujo de datos extremo a extremo}
 
-Las tareas de adquisición actualizan en paralelo las estructuras de telemetría a partir del GNSS y de la IMU. Una tarea de registro vuelca esas muestras al fichero CSV en la microSD de forma periódica, de modo que el historial persista aun sin teléfono emparejado. Otra tarea formatea esa información en una única trama \texttt{JSON} por ciclo y la envía por USART3 al módulo HC-10 cuando el enlace Bluetooth está activo.
-
-En el teléfono, con el enlace Bluetooth activo, la PWA aplica el procedimiento de la sección~\ref{sec:dispositivo-movil} y traduce los reportes de posición ya parseados en coordenadas sobre el plano cartográfico. La figura~\ref{fig:cap3-integracion-e2e} resume esa cadena desde los sensores hasta la visualización.
+El recorrido de una muestra inicia en los sensores GNSS e inerciales, continúa en las tareas de adquisición del firmware y se bifurca hacia el registro CSV en la microSD y hacia la trama \texttt{JSON} emitida por USART3. El HC-10 retransmite esas tramas por BLE hasta la PWA, que las decodifica y alimenta el estado de la interfaz. La figura~\ref{fig:cap3-integracion-e2e} resume esa cadena hasta la visualización cartográfica. Las tareas de adquisición actualizan en paralelo las estructuras de telemetría; el registro local persiste aun sin teléfono emparejado y el enlace inalámbrico sigue el procedimiento descrito en la sección~\ref{sec:dispositivo-movil}.
 
 \begin{figure}[H]
 	\centering
