@@ -8,18 +8,19 @@ Este capítulo presenta las tecnologías de hardware y de software de terceros q
 \section{Plataforma de hardware}
 \label{sec:plataforma-hardware}
 
-La plataforma de desarrollo seleccionada fue la placa NUCLEO-F446RE \citep{st_nucleo_f446re}, que integra el microcontrolador STM32F446RET6 en encapsulado LQFP64 \citep{st_stm32f446re}. El núcleo es un procesador ARM Cortex-M4 con unidad de punto flotante y periféricos orientados a adquisición de datos, temporización y comunicación serie.
+La plataforma de desarrollo seleccionada fue la placa NUCLEO-F446RE \citep{st_nucleo_f446re}, que integra el microcontrolador STM32F446RET6 en encapsulado LQFP64 \citep{st_stm32f446re}. El núcleo es un procesador ARM Cortex-M4 con unidad de punto flotante y periféricos orientados a adquisición de datos, temporización y comunicación serie. La figura~\ref{fig:nucleo-f446re} muestra la placa empleada como base del prototipo.
 
-Según la documentación del fabricante, el STM32F446RET6 admite frecuencias de reloj de hasta 180 MHz y dispone de controladores USART (del inglés \textit{Universal Synchronous/Asynchronous Receiver Transmitter}), I2C (del inglés \textit{Inter-Integrated Circuit}), SPI (del inglés \textit{Serial Peripheral Interface}), acceso directo a memoria (DMA, del inglés \textit{Direct Memory Access}), temporizadores de propósito general y un IWDG (del inglés \textit{Independent Watchdog}). En la placa NUCLEO-F446RE se integra un depurador ST-LINK con puerto serie virtual, habitual en etapas de depuración. El STM32F446RET6 posee 512 KiB de memoria flash y 128 KiB de SRAM, varias instancias USART, I2C y SPI operables en paralelo y un margen de frecuencia de reloj adecuado para sostener adquisición multicanal sin saturar el procesador. La figura~\ref{fig:nucleo-f446re} muestra la placa NUCLEO-F446RE empleada como base del prototipo.
-
-\begin{figure}[H]
+\begin{figure}[htb]
 	\centering
-	\includegraphics[width=0.52\textwidth, angle=90, origin=c]{Figures/nucleo-f446re.png}
+	\includegraphics[width=0.48\textwidth, angle=90, origin=c]{Figures/nucleo-f446re.png}
 	\caption[Placa NUCLEO-F446RE]{Placa de desarrollo NUCLEO-F446RE \citep{st_nucleo_f446re}.}
 	\label{fig:nucleo-f446re}
 \end{figure}
 
+Según la documentación del fabricante, el STM32F446RET6 admite frecuencias de reloj de hasta 180 MHz y dispone de controladores USART (del inglés \textit{Universal Synchronous/Asynchronous Receiver Transmitter}), I2C (del inglés \textit{Inter-Integrated Circuit}), SPI (del inglés \textit{Serial Peripheral Interface}), acceso directo a memoria (DMA, del inglés \textit{Direct Memory Access}), temporizadores de propósito general y un IWDG (del inglés \textit{Independent Watchdog}). En la placa NUCLEO-F446RE se integra un depurador ST-LINK con puerto serie virtual, habitual en etapas de depuración. El STM32F446RET6 posee 512 KiB de memoria flash y 128 KiB de SRAM, varias instancias USART, I2C y SPI operables en paralelo y un margen de frecuencia de reloj adecuado para sostener adquisición multicanal sin saturar el procesador.
+
 La elección de esta familia se fundamentó en la disponibilidad de varios buses serie en los conectores de prototipado, la compatibilidad con middleware publicado por STMicroelectronics y la documentación de referencia para la línea STM32F4. La placa expone esos periféricos mediante los conectores Arduino y Morpho y deja margen de expansión respecto del conjunto previsto para el prototipo.
+
 
 \subsection{Herramientas de desarrollo y depuración}
 
@@ -35,7 +36,7 @@ El receptor NEO-M8N \citep{ublox_neo_m8n} es un módulo GNSS orientado a navegac
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.55\textwidth]{Figures/neo-m8n.jpg}
+	\includegraphics[width=0.45\textwidth]{Figures/neo-m8n.jpg}
 	\caption[Módulo NEO-M8N]{Módulo GNSS NEO-M8N \citep{ublox_neo_m8n}.}
 	\label{fig:neo-m8n-modulo}
 \end{figure}
@@ -44,23 +45,23 @@ La unidad LSM6DSO \citep{st_lsm6dso} integra acelerómetro y giroscopio triaxial
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.68\textwidth]{Figures/lsm6dso.jpg}
+	\includegraphics[width=0.52\textwidth]{Figures/lsm6dso.jpg}
 	\caption[Sensor inercial LSM6DSO]{Unidad inercial LSM6DSO \citep{st_lsm6dso}.}
 	\label{fig:lsm6dso-modulo}
 \end{figure}
 
 El módulo HC-10 (variante BT05 sobre CC2541) \citep{hc10_bt05} se enlaza al microcontrolador por UART. El enlace Bluetooth de baja energía con el teléfono lo gestiona el propio módulo, de modo que el host embebido puede limitarse a enviar y recibir octetos por ese puerto sin implementar el protocolo BLE en software. La figura~\ref{fig:hc10-modulo} ilustra el módulo empleado.
 
-\begin{figure}[H]
+\begin{figure}[htb]
 	\centering
-	\includegraphics[width=0.55\textwidth]{Figures/hc-10.jpeg}
+	\includegraphics[width=0.48\textwidth]{Figures/hc-10.jpeg}
 	\caption[Módulo HC-10]{Módulo de enlace Bluetooth HC-10 (BT05) \citep{hc10_bt05}.}
 	\label{fig:hc10-modulo}
 \end{figure}
 
 La tarjeta microSD se emplea como medio de almacenamiento masivo removible. En aplicaciones embebidas suele conectarse por bus SPI y utilizarse junto con un middleware de sistema de archivos FAT que administra el contenido en bloques.
 
-La tabla~\ref{tab:componentes-externos} resume la función de cada módulo y el tipo de interfaz física que expone.
+El prototipo integra estos cuatro módulos con el microcontrolador mediante buses serie de distinta naturaleza. Cada periférico aporta una función específica al sistema de telemetría. La tabla~\ref{tab:componentes-externos} resume la función de cada módulo, el tipo de interfaz física que expone y las características relevantes para la integración en el prototipo.
 
 \begin{table}[H]
 	\centering
