@@ -150,25 +150,42 @@ La tabla anterior enlaza cada bus con el módulo físico y con la responsabilida
 \subsection{Protocolo de telemetría sobre el enlace serie}
 \label{sec:protocolo-telemetria-serie}
 
-En USART1 el canal DMA copia al buffer circular los octetos recibidos por el puerto serie. Una tarea de mayor prioridad reconstruye las sentencias NMEA \citep{nmea_0183} a partir de ese buffer y, si una línea es válida, se conservaban en memoria la posición, la hora y los demás datos de navegación que aporta. Las líneas incompletas o incorrectas se descartan. En I2C1 la unidad inercial se consulta en modo maestro a 100 kHz con dirección de 7 bits 0x6A desde la tarea de adquisición.
+En USART1 el canal DMA copia al buffer circular los octetos recibidos por el puerto serie. Una tarea de mayor prioridad reconstruye las sentencias NMEA \citep{nmea_0183} a partir de ese buffer y, si una línea es válida, se conservan en memoria la posición, la hora y los demás datos de navegación que aporta. Las líneas incompletas o incorrectas se descartan. En I2C1 la unidad inercial se consulta en modo maestro a 100 kHz con dirección de 7 bits 0x6A desde la tarea de adquisición.
 
 En USART3 el módulo HC-10 funciona como túnel serie hacia el teléfono. El microcontrolador envía octetos por UART y el módulo los reexpone por BLE para que el navegador móvil los reciba.
 
-Una tarea de enlace publica la telemetría en formato \texttt{JSON}. Cada ciclo emite una única trama, una línea de texto por muestra, que reúne en un único objeto las magnitudes inerciales y las de posicionamiento. La trama incluye aceleraciones y velocidades angulares en los tres ejes, temperatura de la IMU con enteros escalados, tipo de fijación GNSS derivado de las sentencias NMEA (sin posición, fijación en dos dimensiones, fijación en tres dimensiones con altitud o fijación con corrección diferencial), coordenadas geográficas, altitud, velocidad sobre el suelo, cantidad de satélites en uso y rumbo. No se definió un protocolo binario propietario sobre el UART.
+Una tarea de enlace publica la telemetría en formato \texttt{JSON}. Cada ciclo emite una única trama que reúne en un objeto anidado las magnitudes inerciales y de posicionamiento. La sección \texttt{imu} del objeto incluye aceleraciones y velocidades angulares en los tres ejes con temperatura del sensor, expresadas mediante enteros escalados. La sección \texttt{gps} contiene tipo de fijación GNSS derivado de las sentencias NMEA (sin posición, fijación en dos dimensiones, fijación en tres dimensiones con altitud o fijación con corrección diferencial), coordenadas geográficas, altitud, velocidad sobre el suelo, cantidad de satélites en uso y rumbo. No se definió un protocolo binario propietario sobre el UART.
 
 En SPI2 las transferencias en bloque hacia la tarjeta se realizan con DMA bajo FatFs para reducir la carga del núcleo durante la escritura del fichero CSV. Cada registro incluye una marca temporal en milisegundos, la hora UTC cuando el receptor GNSS dispone de fecha y hora válidas, las tres componentes de aceleración y de velocidad angular y la temperatura de la IMU. La primera fila del archivo declara las columnas correspondientes y las sucesivas se alinean al período de muestreo configurado en el firmware.
 
-La organización de campos en la trama \texttt{JSON} y la secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resumen en las figuras~\ref{fig:cap3-formato-mensaje} y~\ref{fig:cap3-secuencia-comunicacion}, respectivamente.
+La trama \texttt{JSON} de telemetría reúne en un único objeto las magnitudes inerciales y de posicionamiento. El código siguiente muestra un ejemplo con valores numéricos representativos:
 
-\begin{figure}[H]
-	\centering
-	\fbox{\begin{minipage}{0.72\textwidth}
-		\centering\vspace{0.10\textheight}
-		\textit{Figura pendiente: organización de la trama JSON de telemetría.}\vspace{0.10\textheight}
-	\end{minipage}}
-	\caption[Organización de la trama]{Organización de los campos en la trama JSON de telemetría.}
-	\label{fig:cap3-formato-mensaje}
-\end{figure}
+\begin{verbatim}
+{
+  "imu": {
+    "ax": -2,
+    "ay": 244,
+    "az": 948,
+    "gx": 15,
+    "gy": -8,
+    "gz": -2,
+    "temp": 2964
+  },
+  "gps": {
+    "fix": 2,
+    "lat": -34591287,
+    "lon": -58424468,
+    "alt": 2880,
+    "spd": 630,
+    "sats": 7,
+    "cog": 12450
+  }
+}
+\end{verbatim}
+
+En la sección \texttt{imu}, los campos \texttt{ax}, \texttt{ay} y \texttt{az} corresponden a las aceleraciones en los tres ejes cartesianos expresadas en centésimas de metro por segundo al cuadrado. Los campos \texttt{gx}, \texttt{gy} y \texttt{gz} representan las velocidades angulares en centésimas de grado por segundo. El campo \texttt{temp} indica la temperatura del sensor en centésimas de grado Celsius. En la sección \texttt{gps}, el campo \texttt{fix} codifica el tipo de fijación GNSS (0 sin posición, 1 fijación en dos dimensiones, 2 fijación en tres dimensiones con altitud, 3 fijación con corrección diferencial). Los campos \texttt{lat} y \texttt{lon} contienen la latitud y longitud en millonésimas de grado decimal. El campo \texttt{alt} expresa la altitud en centímetros. El campo \texttt{spd} representa la velocidad sobre el suelo en centésimas de kilómetro por hora. El campo \texttt{sats} cuenta la cantidad de satélites en uso y \texttt{cog} expresa el rumbo (del inglés \textit{course over ground}) en centésimas de grado.
+
+La secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resume en la figura~\ref{fig:cap3-secuencia-comunicacion}.
 
 \begin{figure}[H]
 	\centering
@@ -197,9 +214,9 @@ La interfaz del usuario se desarrolló como una aplicación web progresiva (PWA)
 
 En el navegador compatible se emplea la API Web Bluetooth \citep{w3c_web_bluetooth} para emparejar el HC-10. La selección del periférico filtra por el servicio GATT (del inglés \textit{Generic Attribute Profile}) de tipo UART del BT05, con identificador 0xFFE0 y por el prefijo habitual del nombre visible en el escaneo. Tras abrir la conexión GATT con el CC2541, la aplicación accede al servicio primario 0xFFE0 y suscribe notificaciones sobre la característica 0xFFE1, que el módulo asocia al puerto serie transparente hacia el STM32.
 
-Cada notificación entrega un fragmento de octetos que la capa de lectura decodifica como texto UTF-8 y acumula en un búfer de líneas. El separador de fin de línea parte los fragmentos hasta reconstruir tramas completas, de forma análoga al ensamblado de sentencias NMEA en el firmware. Las líneas que comienzan con llave se interpretan como la trama única de telemetría en \texttt{JSON} y se validan los campos previstos antes de incorporar la muestra al estado de la aplicación. Las tramas mal formadas se descartan sin interrumpir la sesión.
+Cada notificación entrega un fragmento de octetos que la capa de lectura decodifica como texto UTF-8 y acumula en un búfer de líneas. El separador de fin de línea parte los fragmentos hasta reconstruir tramas completas, de forma análoga al ensamblado de sentencias NMEA en el firmware. Las líneas que comienzan con llave se interpretan como tramas de telemetría en \texttt{JSON} y se validan los campos previstos antes de incorporar los datos al estado de la aplicación. Las tramas mal formadas se descartan sin interrumpir la sesión.
 
-Cada trama válida actualiza un estado central de telemetría que reúne en una única muestra datos inerciales y de posicionamiento. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador. La figura~\ref{fig:cap3-ui-movil} anticipa una vista conceptual de esa interfaz en el teléfono.
+El estado de telemetría en la aplicación reúne los datos inerciales y de posicionamiento más recientes recibidos. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador. La figura~\ref{fig:cap3-ui-movil} muestra el wireframe de esa interfaz en el teléfono.
 
 \begin{figure}[H]
 	\centering
@@ -210,7 +227,7 @@ Cada trama válida actualiza un estado central de telemetría que reúne en una 
 
 \subsection{Flujo de datos extremo a extremo}
 
-Las tareas de adquisición actualizan en paralelo las estructuras de telemetría a partir del GNSS y de la IMU. Una tarea de registro vuelca esas muestras al fichero CSV en la microSD de forma periódica, de modo que el historial persista aun sin teléfono emparejado. Otra tarea formatea esa información en una trama \texttt{JSON} y la envía por USART3 al módulo HC-10 cuando el enlace Bluetooth está activo.
+Las tareas de adquisición actualizan en paralelo las estructuras de telemetría a partir del GNSS y de la IMU. Una tarea de registro vuelca esas muestras al fichero CSV en la microSD de forma periódica, de modo que el historial persista aun sin teléfono emparejado. Otra tarea formatea esa información en tramas \texttt{JSON} y las envía por USART3 al módulo HC-10 cuando el enlace Bluetooth está activo.
 
 En el teléfono, con el enlace Bluetooth activo, la PWA aplica el procedimiento de la subsección~\ref{sec:dispositivo-movil} y traduce los reportes de posición ya parseados en coordenadas sobre el plano cartográfico. La figura~\ref{fig:cap3-integracion-e2e} resume esa cadena desde los sensores hasta la visualización.
 
