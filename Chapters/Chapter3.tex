@@ -21,8 +21,6 @@ Tal como resume la figura~\ref{fig:arquitectura-dos-partes-cap3}, el dispositivo
 	\label{fig:arquitectura-dos-partes-cap3}
 \end{figure}
 
-La figura anterior fija roles y flujos de información entre el vehículo y el teléfono.
-
 \subsection{Interconexión de módulos}
 
 En el dispositivo embebido del prototipo el procesamiento se concentró en el microcontrolador STM32F446RE de la placa NUCLEO-F446RE \citep{st_nucleo_f446re}. A ese integrado se cablearon el receptor GNSS NEO-M8N, la unidad inercial LSM6DSO, el módulo de enlace Bluetooth HC-10 y el slot de tarjeta microSD, en correspondencia con los bloques del diagrama de dos partes. La figura~\ref{fig:interconexion-buses-cap3} resume la interconexión lógica entre el microcontrolador y esos periféricos.
@@ -34,7 +32,7 @@ En el dispositivo embebido del prototipo el procesamiento se concentró en el mi
 	\label{fig:interconexion-buses-cap3}
 \end{figure}
 
-Cada módulo utiliza el bus serie indicado en el diagrama: NEO-M8N por USART1, LSM6DSO por I2C1, HC-10 por USART3 y microSD por SPI2. El cableado físico y la parametrización de instancias y velocidades se documentan en las secciones~\ref{sec:diseno-hardware} y~\ref{sec:comunicaciones-implementacion}.
+Cada módulo se enlaza mediante la interfaz indicada en el diagrama: NEO-M8N por USART1, LSM6DSO por I2C1, HC-10 por USART3 y microSD por SPI2. El cableado físico y la parametrización de instancias y velocidades se documentan en las secciones~\ref{sec:diseno-hardware} y~\ref{sec:comunicaciones-implementacion}.
 
 \subsection{Arquitectura de software}
 
@@ -117,11 +115,56 @@ Tras la inicialización del hardware y el arranque del planificador del sistema 
 
 El IWDG del microcontrolador se habilita en el arranque como supervisión ante bloqueos del software. Una tarea dedicada del RTOS ejecuta un ciclo periódico que refresca el contador del IWDG antes de que venza el margen configurado. Si una falla impide esa actualización, el hardware reinicia el MCU y el firmware vuelve a iniciar la adquisición y el registro sin intervención manual. Esa capa complementa el reparto de prioridades del planificador y reduce el riesgo de dejar el prototipo inoperante en marcha.
 
+\subsection{Configuración del planificador de FreeRTOS}
+
+FreeRTOS \citep{freertos} coordina el firmware mediante tareas con prioridades asignadas, colas de mensajes y primitivas de sincronización. La tabla~\ref{tab:tareas-rtos} detalla las tareas del planificador.
+
+\begin{table}[H]
+	\centering
+	\caption[Tareas del RTOS]{Tareas del planificador de FreeRTOS.}
+	\setlength{\tabcolsep}{5pt}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\centering\arraybackslash}p{1.4cm}>{\centering\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Tarea} & \textbf{Prioridad} & \textbf{Stack (bytes)} & \textbf{Función} \\
+		\midrule
+	\texttt{TaskIMU} & 3 & 512 & Lectura periódica de la IMU por polling no bloqueante (cada 10 ms) y actualización de estructuras de telemetría \\
+	\texttt{TaskGPS} & 3 & 1.024 & Procesamiento de sentencias NMEA del buffer DMA y extracción de posición y navegación \\
+	\texttt{TaskBLE} & 3 & 1.024 & Formateo y envío de tramas JSON por USART3 hacia el HC-10 (cada 500 ms) \\
+	\texttt{TaskSDLog} & 2 & 2.048 & Registro CSV en microSD (un archivo por hora UTC) \\
+	\texttt{TaskWatchdog} & 1 & 256 & Refresco periódico del contador del IWDG para evitar reset por timeout \\
+		\bottomrule
+	\end{tabularx}
+	\label{tab:tareas-rtos}
+\end{table}
+
+Las tareas \texttt{TaskIMU}, \texttt{TaskGPS} y \texttt{TaskBLE} comparten la prioridad más alta (prioridad 3). La tarea \texttt{TaskIMU} ejecuta polling no bloqueante cada 10 ms para leer la IMU a 100 Hz. La tarea \texttt{TaskGPS} se activa por semáforo cuando llega una sentencia NMEA completa al buffer DMA. La tarea \texttt{TaskBLE} formatea y envía telemetría cada 500 ms por USART3. El planificador de FreeRTOS resuelve la concurrencia entre estas tres tareas mediante round-robin, dado que sus disparadores temporales no coinciden habitualmente. La tarea \texttt{TaskSDLog} tiene prioridad intermedia (prioridad 2), pues tolera latencias mayores sin comprometer la adquisición continua. La tarea \texttt{TaskWatchdog} ejecuta con la prioridad más baja (prioridad 1), suficiente para refrescar el contador del IWDG en los intervalos requeridos. La tabla~\ref{tab:colas-rtos} detalla las colas y semáforos empleados para comunicación entre tareas.
+
+\begin{table}[H]
+	\centering
+	\caption[Colas y semáforos]{Colas y semáforos de FreeRTOS.}
+	\setlength{\tabcolsep}{5pt}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Primitiva} & \textbf{Tipo} & \textbf{Capacidad} & \textbf{Uso} \\
+		\midrule
+	\texttt{queueIMU} & Cola & 10 muestras & Transfiere datos de aceleración, velocidad angular y temperatura desde \texttt{TaskIMU} hacia \texttt{TaskSDLog} y \texttt{TaskBLE} \\
+	\texttt{queueGPS} & Cola & 5 tramas & Transfiere datos de posición, velocidad y navegación desde \texttt{TaskGPS} hacia \texttt{TaskSDLog} y \texttt{TaskBLE} \\
+		\texttt{semNMEA} & Semáforo binario & 1 & Señala disponibilidad de una sentencia NMEA completa en el buffer circular para que \texttt{TaskGPS} procese \\
+		\texttt{mutexSD} & Mutex & 1 & Serializa el acceso exclusivo al bus SPI2 y a FatFs para evitar corrupción del archivo CSV \\
+		\bottomrule
+	\end{tabularx}
+	\label{tab:colas-rtos}
+\end{table}
+
+Las colas \texttt{queueIMU} y \texttt{queueGPS} desacoplan \texttt{TaskIMU} y \texttt{TaskGPS} de las tareas que consumen sus datos. La tarea \texttt{TaskIMU} deposita en \texttt{queueIMU} estructuras con aceleraciones, velocidades angulares y temperatura. La tarea \texttt{TaskGPS} deposita en \texttt{queueGPS} estructuras con tipo de fijación, coordenadas, altitud, velocidad sobre el suelo, cantidad de satélites y rumbo. Las tareas \texttt{TaskSDLog} y \texttt{TaskBLE} consumen esas muestras de ambas colas y las procesan de forma independiente. La primera las persiste en el archivo CSV de la hora vigente en la microSD. La segunda las formatea en tramas JSON y las envía por USART3 hacia el HC-10 cada 500 ms. El semáforo \texttt{semNMEA} sincroniza la llegada de tramas completas recibidas por DMA. El mutex \texttt{mutexSD} coordina el acceso al bus SPI cuando \texttt{TaskSDLog} solicita el recurso.
+
+El kernel de FreeRTOS se configuró con un tick de 1 ms (\texttt{configTICK\_RATE\_HZ} igual a 1.000) y cinco niveles de prioridad (\texttt{configMAX\_PRIORITIES} igual a 5). El esquema de gestión de memoria empleado fue heap\_4, que permite asignación y liberación dinámica con fusión de bloques adyacentes. El tamaño total del heap se fijó en 16 KiB (\texttt{configTOTAL\_HEAP\_SIZE}), suficiente para las pilas de las tareas, las colas y las estructuras del planificador dentro de los 128 KiB de SRAM disponibles.
+
 %----------------------------------------------------------------------------------------
 \section{Comunicaciones e interfaces}
 \label{sec:comunicaciones-implementacion}
 
-Esta sección documenta cómo se enlazan los buses del microcontrolador con cada módulo, qué trama de telemetría intercambian el firmware y el teléfono y qué canal queda previsto para depuración. En primer lugar se resume la asignación de instancias USART, I2C y SPI. En segundo lugar se describe el protocolo de telemetría en \texttt{JSON} sobre el enlace Bluetooth. Por último se describe el puerto serie de depuración.
+Esta sección documenta cómo se enlazan los buses del microcontrolador con cada módulo, qué trama de telemetría intercambian el firmware y el teléfono y qué canal queda previsto para depuración. En primer lugar se resume la asignación de instancias USART, I2C y SPI. En segundo lugar se describe la interpretación de las sentencias NMEA del receptor GNSS. A continuación se detalla el protocolo de telemetría en \texttt{JSON} sobre el enlace Bluetooth. Por último se describe el puerto serie de depuración.
 
 \subsection{Asignación de periféricos}
 
@@ -135,9 +178,9 @@ En el STM32F446RE se configuró qué instancia de cada bus (USART, I2C y SPI) en
 		\toprule
 		\textbf{Bus} & \textbf{Periférico} & \textbf{Tasa / modo} & \textbf{Rol en el sistema} \\
 		\midrule
-		USART1 & NEO-M8N & 9600 baudios & Recepción NMEA por DMA hacia buffer circular \\
-		USART2 & ST-LINK VCP & 115200 baudios & Consola de depuración hacia el host \\
-		USART3 & HC-10 (BLE) & 9600 baudios & Enlace serie transparente con el teléfono \\
+	USART1 & NEO-M8N & 9.600 baudios & Recepción NMEA por DMA hacia buffer circular \\
+	USART2 & ST-LINK VCP & 115.200 baudios & Consola de depuración hacia el host \\
+	USART3 & HC-10 (BLE) & 9.600 baudios & Enlace serie transparente con el teléfono \\
 		I2C1 & LSM6DSO & 100 kHz, maestro & Lectura periódica de registros de la IMU \\
 		SPI2 & microSD & Maestro, DMA & Almacenamiento de ficheros CSV mediante FatFs \\
 		\bottomrule
@@ -145,23 +188,55 @@ En el STM32F446RE se configuró qué instancia de cada bus (USART, I2C y SPI) en
 	\label{tab:parametros-buses}
 \end{table}
 
-La tabla anterior enlaza cada bus con el módulo físico y con la responsabilidad asignada en software. Sobre USART3, el enlace con el HC-10 según la figura~\ref{fig:interconexion-buses-cap3} circula la telemetría hacia el teléfono. El registro en SPI2 permanece independiente de ese intercambio inalámbrico. El apartado siguiente describe el contenido de la trama de telemetría y su relación con el almacenamiento local.
+La tabla anterior enlaza cada bus con el módulo físico y con la responsabilidad asignada en software. Sobre USART3, el enlace con el HC-10 según la figura~\ref{fig:interconexion-buses-cap3} circula la telemetría hacia el teléfono. El registro en SPI2 permanece independiente de ese intercambio inalámbrico. Las subsecciones siguientes describen la interpretación de las tramas GNSS, el protocolo \texttt{JSON} hacia el teléfono y el formato del registro en microSD.
+
+\subsection{Interpretación de sentencias NMEA}
+\label{sec:interpretacion-nmea}
+
+En USART1 el canal DMA copia al buffer circular los octetos recibidos por el puerto serie. La tarea \texttt{TaskGPS} reconstruye las sentencias NMEA \citep{nmea_0183} a partir de ese buffer y, si una línea es válida, se conservan en memoria la posición, la hora y los demás datos de navegación que aporta. Las líneas incompletas o incorrectas se descartan.
+
+El receptor NEO-M8N emite sentencias NMEA 0183 \citep{nmea_0183} por USART1 a 9.600 baudios. El firmware interpreta cuatro tipos de sentencias para extraer los datos de navegación. La tabla~\ref{tab:sentencias-nmea} resume las sentencias procesadas y los campos extraídos.
+
+\begin{center}
+	\captionof{table}[Sentencias NMEA]{Sentencias NMEA procesadas y campos extraídos.}\label{tab:sentencias-nmea}
+	\small
+	\setlength{\tabcolsep}{5pt}
+	\renewcommand{\arraystretch}{0.97}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Sentencia} & \textbf{Campos extraídos} \\
+		\midrule
+		GGA & Hora UTC, latitud, longitud, tipo de fijación, cantidad de satélites, altitud sobre el nivel del mar \\
+		RMC & Fecha y hora UTC, estado de validez, latitud, longitud, velocidad sobre el suelo, rumbo \\
+		GSA & Modo de fijación (automático o manual), tipo de fijación (2D o 3D), identificadores de satélites activos \\
+		VTG & Rumbo verdadero, rumbo magnético, velocidad sobre el suelo en nudos y en kilómetros por hora \\
+		\bottomrule
+	\end{tabularx}
+\end{center}
+
+Cada sentencia NMEA comienza con el carácter \texttt{\$}, seguido del identificador de protocolo y del tipo de sentencia, luego los campos separados por comas y termina con un asterisco seguido de un checksum de dos dígitos hexadecimales y los caracteres de fin de línea. El código siguiente muestra un ejemplo de sentencia GGA:
+
+\begin{lstlisting}[basicstyle=\ttfamily\small,breaklines=true,breakatwhitespace=false,frame=single,xleftmargin=10pt,xrightmargin=10pt]
+$GPGGA,083045,3435.477,S,05825.468,W,2,07,1.2,28.8,M,21.3,M,,*5E
+\end{lstlisting}
+
+La sentencia anterior corresponde a una posición en Buenos Aires, Argentina (34°35,477' S, 58°25,468' W) con fijación 3D (tipo 2), 7 satélites en uso y altitud de 28,8 metros sobre el nivel del mar. El checksum \texttt{5E} resulta de la operación XOR sobre todos los caracteres entre \texttt{\$} y \texttt{*}.
+
+El firmware valida el checksum de cada sentencia antes de procesar los campos. La tarea \texttt{TaskGPS} busca el carácter \texttt{\$} en el buffer circular para sincronizar el inicio de una trama. Luego extrae los caracteres hasta el asterisco, calcula el XOR de los octetos intermedios y compara el resultado con el checksum recibido. Si la validación falla, la sentencia se descarta y la tarea continúa buscando la siguiente. Si la validación es exitosa, se separan los campos por comas y se convierten las coordenadas de formato grados-minutos decimales a grados decimales con punto fijo escalado. La función de conversión multiplica latitud y longitud por 1.000.000 para conservar precisión sin usar aritmética de punto flotante. Las velocidades y el rumbo se escalan por 100 y la altitud por 100 para mantener dos decimales con enteros.
 
 \subsection{Protocolo de telemetría sobre el enlace serie}
 \label{sec:protocolo-telemetria-serie}
 
-En USART1 el canal DMA copia al buffer circular los octetos recibidos por el puerto serie. Una tarea de mayor prioridad reconstruye las sentencias NMEA \citep{nmea_0183} a partir de ese buffer y, si una línea es válida, se conservan en memoria la posición, la hora y los demás datos de navegación que aporta. Las líneas incompletas o incorrectas se descartan. En I2C1 la unidad inercial se consulta en modo maestro a 100 kHz con dirección de 7 bits 0x6A desde la tarea de adquisición.
-
 En USART3 el módulo HC-10 funciona como túnel serie hacia el teléfono. El microcontrolador envía octetos por UART y el módulo los reexpone por BLE para que el navegador móvil los reciba.
 
-Una tarea de enlace publica la telemetría en formato \texttt{JSON}. Cada ciclo emite una única trama que reúne en un objeto anidado las magnitudes inerciales y de posicionamiento. La sección \texttt{imu} del objeto incluye aceleraciones y velocidades angulares en los tres ejes con temperatura del sensor, expresadas mediante enteros escalados. La sección \texttt{gps} contiene tipo de fijación GNSS derivado de las sentencias NMEA (sin posición, fijación en dos dimensiones, fijación en tres dimensiones con altitud o fijación con corrección diferencial), coordenadas geográficas, altitud, velocidad sobre el suelo, cantidad de satélites en uso y rumbo. No se definió un protocolo binario propietario sobre el UART.
-
-En SPI2 las transferencias en bloque hacia la tarjeta se realizan con DMA bajo FatFs para reducir la carga del núcleo durante la escritura del fichero CSV. Cada registro incluye una marca temporal en milisegundos, la hora UTC cuando el receptor GNSS dispone de fecha y hora válidas, las tres componentes de aceleración y de velocidad angular y la temperatura de la IMU. La primera fila del archivo declara las columnas correspondientes y las sucesivas se alinean al período de muestreo configurado en el firmware.
+La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON}. Cada ciclo emite una única trama que reúne en un objeto anidado las magnitudes inerciales y de posicionamiento. El campo \texttt{t} en la raíz del objeto transporta la hora UTC en formato \texttt{AAAA-MM-DD HH:MM:SSZ} (resolución de un segundo), extraída de las sentencias NMEA cuando el calendario es válido. Si el calendario no es válido, la cadena se publica vacía. La sección \texttt{imu} del objeto incluye aceleraciones y velocidades angulares en los tres ejes con temperatura del sensor, expresadas mediante enteros escalados. La sección \texttt{gps} contiene tipo de fijación GNSS derivado de las sentencias NMEA (sin posición, fijación en dos dimensiones, fijación en tres dimensiones con altitud o fijación con corrección diferencial), coordenadas geográficas, altitud, velocidad sobre el suelo, cantidad de satélites en uso y rumbo. No se definió un protocolo binario propietario sobre el UART.
 
 La trama \texttt{JSON} de telemetría reúne en un único objeto las magnitudes inerciales y de posicionamiento. El código siguiente muestra un ejemplo con valores numéricos representativos:
 
-\begin{verbatim}
+\Needspace{26\baselineskip}
+\begin{lstlisting}[style=json]
 {
+  "t": "2024-06-15 08:30:45Z",
   "imu": {
     "ax": -2,
     "ay": 244,
@@ -181,21 +256,66 @@ La trama \texttt{JSON} de telemetría reúne en un único objeto las magnitudes 
     "cog": 12450
   }
 }
-\end{verbatim}
+\end{lstlisting}
 
-En la sección \texttt{imu}, los campos \texttt{ax}, \texttt{ay} y \texttt{az} corresponden a las aceleraciones en los tres ejes cartesianos expresadas en centésimas de metro por segundo al cuadrado. Los campos \texttt{gx}, \texttt{gy} y \texttt{gz} representan las velocidades angulares en centésimas de grado por segundo. El campo \texttt{temp} indica la temperatura del sensor en centésimas de grado Celsius. En la sección \texttt{gps}, el campo \texttt{fix} codifica el tipo de fijación GNSS (0 sin posición, 1 fijación en dos dimensiones, 2 fijación en tres dimensiones con altitud, 3 fijación con corrección diferencial). Los campos \texttt{lat} y \texttt{lon} contienen la latitud y longitud en millonésimas de grado decimal. El campo \texttt{alt} expresa la altitud en centímetros. El campo \texttt{spd} representa la velocidad sobre el suelo en centésimas de kilómetro por hora. El campo \texttt{sats} cuenta la cantidad de satélites en uso y \texttt{cog} expresa el rumbo (del inglés \textit{course over ground}) en centésimas de grado.
+El significado de \texttt{t} es el del párrafo anterior. La PWA, ante cadena vacía, emplea la hora del navegador como referencia de animación. En la sección \texttt{imu}, los campos \texttt{ax}, \texttt{ay} y \texttt{az} corresponden a las aceleraciones en los tres ejes cartesianos expresadas en centésimas de metro por segundo al cuadrado. Los campos \texttt{gx}, \texttt{gy} y \texttt{gz} representan las velocidades angulares en centésimas de grado por segundo. El campo \texttt{temp} indica la temperatura del sensor en centésimas de grado Celsius. En la sección \texttt{gps}, el campo \texttt{fix} codifica el tipo de fijación GNSS (0 sin posición, 1 fijación en dos dimensiones, 2 fijación en tres dimensiones con altitud, 3 fijación con corrección diferencial). Los campos \texttt{lat} y \texttt{lon} contienen la latitud y longitud en millonésimas de grado decimal. El campo \texttt{alt} expresa la altitud en centímetros. El campo \texttt{spd} representa la velocidad sobre el suelo en centésimas de kilómetro por hora. El campo \texttt{sats} cuenta la cantidad de satélites en uso y \texttt{cog} expresa el rumbo en centésimas de grado.
 
 La secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resume en la figura~\ref{fig:cap3-secuencia-comunicacion}.
 
 \begin{figure}[H]
 	\centering
-	\fbox{\begin{minipage}{0.72\textwidth}
-		\centering\vspace{0.10\textheight}
-		\textit{Figura pendiente: diagrama de secuencia de comunicación.}\vspace{0.10\textheight}
-	\end{minipage}}
+	\includegraphics[width=0.85\textwidth]{Figures/secuencia-comunicacion.jpg}
 	\caption[Secuencia de comunicación]{Diagrama de secuencia del intercambio entre firmware, HC-10 y dispositivo móvil.}
 	\label{fig:cap3-secuencia-comunicacion}
 \end{figure}
+
+\subsection{Formato del registro en microSD}
+
+La tarea \texttt{TaskSDLog} almacena las muestras de telemetría en archivos CSV en la tarjeta microSD, uno por cada hora UTC (\texttt{telem\_YYYYMMDD\_HH.csv}). El muestreo de la IMU a 100 Hz y la actualización de la solución de posicionamiento (típicamente 1 Hz) se mantienen de forma continua dentro del archivo abierto para esa hora. Para reducir la frecuencia de acceso al bus SPI, las escrituras hacia la tarjeta se agrupan en lotes en SRAM y se vuelcan con DMA bajo FatFs. Cada archivo lleva un encabezado de columnas en la primera fila y filas alineadas al período de muestreo de la IMU.
+
+La primera fila del archivo declara los nombres de las columnas. Cada fila posterior contiene una muestra con marca temporal, magnitudes inerciales y de navegación. El código siguiente muestra el encabezado y un ejemplo de tres muestras consecutivas:
+
+\noindent\fbox{%
+	\begin{minipage}{0.97\linewidth}
+		\ttfamily\scriptsize
+		\seqsplit{t,ax,ay,az,gx,gy,gz,temp,fix,lat,lon,alt,spd,sats,cog}\\[0.35em]
+		\seqsplit{2024-06-15 08:30:45Z,-2,244,948,15,-8,-2,2964,2,-34591287,-58424468,2880,630,7,12450}\\[0.2em]
+		\seqsplit{2024-06-15 08:30:45Z,-3,245,947,14,-7,-3,2965,2,-34591287,-58424468,2880,631,7,12451}\\[0.2em]
+		\seqsplit{2024-06-15 08:30:45Z,-2,243,949,16,-9,-2,2963,2,-34591287,-58424468,2881,632,7,12450}
+	\end{minipage}%
+}
+
+En el CSV, \texttt{t} repite el formato y el criterio del protocolo JSON. Varias filas consecutivas a 100 Hz pueden compartir el mismo \texttt{t} mientras no avanza el segundo UTC, y el orden de las filas refleja la secuencia de muestreo. Los campos \texttt{ax}, \texttt{ay} y \texttt{az} representan las aceleraciones en los tres ejes cartesianos en centésimas de metro por segundo al cuadrado. Los campos \texttt{gx}, \texttt{gy} y \texttt{gz} contienen las velocidades angulares en centésimas de grado por segundo. El campo \texttt{temp} indica la temperatura del sensor en centésimas de grado Celsius. El campo \texttt{fix} codifica el tipo de fijación GNSS con los mismos valores que la trama JSON (0 sin posición, 1 fijación bidimensional, 2 fijación tridimensional, 3 fijación diferencial). Los campos \texttt{lat} y \texttt{lon} expresan latitud y longitud en millonésimas de grado decimal. El campo \texttt{alt} contiene la altitud en centímetros. El campo \texttt{spd} representa la velocidad sobre el suelo en centésimas de kilómetro por hora. El campo \texttt{sats} cuenta la cantidad de satélites en uso y \texttt{cog} expresa el rumbo en centésimas de grado.
+
+El nombre del archivo sigue el patrón \texttt{telem\_YYYYMMDD\_HH.csv}, a partir de la hora contenida en \texttt{t}. Si aún no hay calendario, se emplea una convención de respaldo ligada al arranque. Al cambiar la hora UTC, \texttt{TaskSDLog} cierra el fichero vigente y abre el de la nueva hora. Mientras permanece la misma hora, las muestras se acumulan en un buffer intermedio en SRAM y se vuelcan en lotes de hasta 100 registros. Cada volcado solicita el mutex \texttt{mutexSD}, escribe el bloque mediante FatFs y libera el mutex. Si la escritura falla por tarjeta llena, error de FatFs o ausencia de tarjeta, el firmware descarta el lote y registra el evento en el canal de depuración sin interrumpir la adquisición ni el enlace Bluetooth. La estrategia de buffering reduce la frecuencia de acceso al bus SPI y permite que \texttt{TaskIMU} y \texttt{TaskGPS} ejecuten sin demoras prolongadas por operaciones de entrada-salida.
+
+\subsection{Sincronización temporal entre sensores}
+
+La IMU y el receptor GNSS operan con tasas de muestreo distintas. La IMU se consulta a 100 Hz mediante un temporizador periódico del RTOS que dispara la tarea \texttt{TaskIMU}. El receptor GNSS emite sentencias NMEA de forma asíncrona con una tasa típica de 1 Hz. Esa diferencia de frecuencias exige una estrategia de correlación temporal para que el registro en microSD y la telemetría enviada al teléfono reflejen el estado del sistema en instantes coherentes.
+
+Para correlacionar muestras de la IMU y del GNSS en las colas del RTOS, el firmware conserva internamente el instante de adquisición mediante \texttt{HAL\_GetTick()}, el conteo en milisegundos desde el arranque del microcontrolador con tick de 1 ms. Esa marca relativa no se incluye en la trama \texttt{JSON} ni en el campo \texttt{t} del CSV de telemetría. Hacia el teléfono y en el registro, la referencia temporal visible es el campo \texttt{t}.
+
+La tabla~\ref{tab:latencias-pipeline} estima las latencias máximas en el pipeline de adquisición y procesamiento.
+
+\begin{table}[H]
+	\centering
+	\caption[Latencias del pipeline]{Latencias estimadas en el pipeline de datos.}
+	\setlength{\tabcolsep}{6pt}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5cm}>{\centering\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X@{}}
+		\toprule
+		\textbf{Etapa} & \textbf{Latencia típica} & \textbf{Observación} \\
+		\midrule
+		Lectura I2C de LSM6DSO & $<$ 1 ms & Transferencia de 14 bytes a 100 kHz más procesamiento \\
+		Recepción DMA de sentencia NMEA & 5--10 ms & Tiempo desde inicio de trama hasta señalización del semáforo \\
+		Interpretación y validación de NMEA & 1--2 ms & Separación de campos, conversión de coordenadas y checksum \\
+		Escritura en lotes en microSD & 20--50 ms & Escritura DMA de 100 muestras mediante FatFs \\
+		Formateo y envío de trama JSON & 2--5 ms & Serialización y transmisión UART a 9.600 baudios \\
+		\bottomrule
+	\end{tabularx}
+	\label{tab:latencias-pipeline}
+\end{table}
+
+Las latencias del orden de milisegundos son despreciables frente al período de muestreo de la IMU (10 ms) y al del GPS (1 segundo). La escritura en lotes en microSD es la etapa de mayor latencia, pero ocurre en la tarea \texttt{TaskSDLog} que no bloquea la adquisición continua de los sensores. La cola \texttt{queueIMU} acumula hasta 10 muestras mientras \texttt{TaskSDLog} ejecuta, suficiente para absorber la variabilidad en el tiempo de acceso a la tarjeta. Si la cola se llena por una escritura excepcionalmente lenta, \texttt{TaskIMU} descarta la muestra más antigua y registra el evento en el canal de depuración.
 
 \subsection{Canal de depuración}
 
@@ -205,38 +325,22 @@ USART2 enlazó al puerto virtual del depurador ST-LINK. El diseño previó un ca
 \section{Integración entre hardware y software}
 \label{sec:integracion-hw-sw}
 
-El prototipo se cierra con la aplicación en el teléfono y con el recorrido de los datos desde los sensores hasta la visualización. Esta sección resume el software del dispositivo móvil y describe el flujo extremo a extremo que une registro local, enlace inalámbrico e interfaz de usuario.
+El prototipo se cierra con la aplicación en el teléfono. Esta sección resume el software del dispositivo móvil y su acoplamiento con el prototipo embebido.
 
 \subsection{Dispositivo móvil}
 \label{sec:dispositivo-movil}
 
-La interfaz del usuario se desarrolló como una aplicación web progresiva (PWA) con React \citep{react} y Vite \citep{vite}, accesible desde el navegador sin publicar un binario en las tiendas de aplicaciones. El enlace con el prototipo embebido reutiliza el flujo \texttt{JSON} descrito en la subsección~\ref{sec:protocolo-telemetria-serie}. La radio BLE reside en el módulo HC-10 (controlador CC2541): el STM32 solo intercambia octetos por UART y el módulo los expone por GATT. En el teléfono, la API Web Bluetooth del navegador se conecta a ese periférico y entrega las notificaciones a la capa de la PWA; no actúa como puente BLE hacia el vehículo.
+La interfaz del usuario se desarrolló como una aplicación web progresiva (PWA) con React \citep{react} y Vite \citep{vite}, accesible desde el navegador sin publicar un binario en las tiendas de aplicaciones. El enlace con el prototipo embebido reutiliza el flujo \texttt{JSON} descrito en la subsección~\ref{sec:protocolo-telemetria-serie}. La radio BLE reside en el módulo HC-10 (controlador CC2541). El STM32 solo intercambia octetos por UART y el módulo los expone por GATT. En el teléfono, la API Web Bluetooth del navegador se conecta a ese periférico y entrega las notificaciones a la capa de la PWA. Esa API no actúa como puente BLE hacia el vehículo.
 
 En el navegador compatible se emplea la API Web Bluetooth \citep{w3c_web_bluetooth} para emparejar el HC-10. La selección del periférico filtra por el servicio GATT (del inglés \textit{Generic Attribute Profile}) de tipo UART del BT05, con identificador 0xFFE0 y por el prefijo habitual del nombre visible en el escaneo. Tras abrir la conexión GATT con el CC2541, la aplicación accede al servicio primario 0xFFE0 y suscribe notificaciones sobre la característica 0xFFE1, que el módulo asocia al puerto serie transparente hacia el STM32.
 
-Cada notificación entrega un fragmento de octetos que la capa de lectura decodifica como texto UTF-8 y acumula en un búfer de líneas. El separador de fin de línea parte los fragmentos hasta reconstruir tramas completas, de forma análoga al ensamblado de sentencias NMEA en el firmware. Las líneas que comienzan con llave se interpretan como tramas de telemetría en \texttt{JSON} y se validan los campos previstos antes de incorporar los datos al estado de la aplicación. Las tramas mal formadas se descartan sin interrumpir la sesión.
+Cada notificación entrega un fragmento de octetos que la capa de lectura decodifica como texto UTF-8 y acumula en un búfer de líneas. El separador de fin de línea parte los fragmentos hasta reconstruir tramas completas, de forma análoga al ensamblado de sentencias NMEA en el firmware. Las líneas que comienzan con llave se interpretan como tramas de telemetría en \texttt{JSON} y se validan los campos previstos antes de incorporar los datos al estado de la aplicación, incluido el campo \texttt{temp} de la sección \texttt{imu} para la temperatura del LSM6DSO. Las tramas mal formadas se descartan sin interrumpir la sesión.
 
-El estado de telemetría en la aplicación reúne los datos inerciales y de posicionamiento más recientes recibidos. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador. La figura~\ref{fig:cap3-ui-movil} muestra el wireframe de esa interfaz en el teléfono.
+El estado de telemetría en la aplicación reúne los datos inerciales y de posicionamiento más recientes recibidos. Los componentes de la interfaz consumen ese estado para mostrar magnitudes inerciales, la temperatura del sensor LSM6DSO, velocidad y rumbo. La capa de mapas con Leaflet \citep{leaflet} proyecta las posiciones válidas y actualiza el trazado del recorrido a medida que llegan nuevos puntos. El procesamiento queda en el navegador y libera carga en el microcontrolador. La figura~\ref{fig:cap3-ui-movil} muestra el wireframe de esa interfaz en el teléfono, con la temperatura de la IMU en el panel correspondiente.
 
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.42\textwidth]{./Figures/wireframe-app-movil.jpg}
 	\caption[Interfaz en el móvil]{Wireframe de la interfaz de usuario de la PWA en el dispositivo móvil.}
 	\label{fig:cap3-ui-movil}
-\end{figure}
-
-\subsection{Flujo de datos extremo a extremo}
-
-Las tareas de adquisición actualizan en paralelo las estructuras de telemetría a partir del GNSS y de la IMU. Una tarea de registro vuelca esas muestras al fichero CSV en la microSD de forma periódica, de modo que el historial persista aun sin teléfono emparejado. Otra tarea formatea esa información en tramas \texttt{JSON} y las envía por USART3 al módulo HC-10 cuando el enlace Bluetooth está activo.
-
-En el teléfono, con el enlace Bluetooth activo, la PWA aplica el procedimiento de la subsección~\ref{sec:dispositivo-movil} y traduce los reportes de posición ya parseados en coordenadas sobre el plano cartográfico. La figura~\ref{fig:cap3-integracion-e2e} resume esa cadena desde los sensores hasta la visualización.
-
-\begin{figure}[H]
-	\centering
-	\fbox{\begin{minipage}{0.72\textwidth}
-		\centering\vspace{0.10\textheight}
-		\textit{Figura pendiente: integración extremo a extremo.}\vspace{0.10\textheight}
-	\end{minipage}}
-	\caption[Integración extremo a extremo]{Flujo de datos entre sensores, almacenamiento local y dispositivo móvil.}
-	\label{fig:cap3-integracion-e2e}
 \end{figure}
