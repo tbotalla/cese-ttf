@@ -1,0 +1,57 @@
+---
+description: Formato LaTeX, figuras, código y espacios muertos (criterio corrección memoria CESE)
+globs: Chapters/**/*.tex,memorianueva.tex,portada.tex,Figures/**/*
+alwaysApply: false
+---
+
+# Formato y presentación de la memoria (requisitos de entrega)
+
+Al editar la memoria, aplicar estos criterios de forma **integral** en todo el documento. Tras cualquier cambio, **recompilar y revisar el PDF completo página por página** (los saltos de página, figuras y listados pueden desplazar el contenido y crear nuevos espacios muertos).
+
+## Extensiones y nombres de archivo
+
+Todas las menciones a formatos y extensiones van en tipografía monoespaciada con `\texttt{}`:
+
+- Formatos: `\texttt{CSV}`, `\texttt{JSON}`, `\texttt{PDF}`, `\texttt{NMEA}`, etc.
+- Extensiones y patrones de nombre: `\texttt{.csv}`, `\texttt{telem\_YYYYMMDD\_HH.csv}`, `\texttt{memorianueva.tex}`.
+- No dejar `CSV`, `JSON` o `.csv` en tipografía romana en prosa.
+
+Usar el mismo criterio en tablas, pies de figura y prosa.
+
+## Figuras y diagramas
+
+- **Resolución y tamaño:** imágenes y diagramas legibles sin ampliar el PDF. La tipografía **dentro** de la figura debe ser, como mínimo, equivalente al cuerpo del texto.
+- **Márgenes:** ningún elemento debe invadir o quedar cortado fuera del área de texto.
+- **Fidelidad técnica:** si se mejora calidad visual o se reconstruye un diagrama (incluidas herramientas de IA), conservar **exactamente** textos, valores numéricos, conexiones, etiquetas de buses/pines y topología del original.
+- **Ubicación:** cada figura permanece en la **sección o subsección** donde se introduce y se explica. Reorganizar párrafos o el orden de figuras **dentro** de esa unidad está permitido. No mover figuras a otra sección solo para rellenar huecos.
+
+Preferir `\includegraphics` con `width` acotado (p. ej. `0.85\textwidth`–`0.92\textwidth`), `needspace` antes de bloques que no deben partirse, y `\captionof` en flujo cuando un float deje huecos inaceptables (ver plantilla y práctica del capítulo).
+
+## Fragmentos de código
+
+- Seguir la **plantilla original** de la memoria para entornos `listings` y estilos (`\lstdefinestyle`, `style=json`, etc.).
+- Todo fragmento breve debe:
+  1. Tener **introducción en el texto** inmediatamente anterior (qué se muestra y por qué).
+  2. Usar el **formato** definido en `memorianueva.tex` / plantilla.
+  3. Ir seguido de **explicación** del contenido y su rol en el desarrollo.
+- **Prohibido:** bloques de código sin referencia previa ni párrafo que interprete campos, escalas o ejemplo numérico.
+- Para JSON/CSV de ejemplo: una sola trama o fragmento representativo, no volcados del repositorio.
+
+## Espacios muertos (obligatorio)
+
+- Revisar y **eliminar huecos excesivos** provocados por figuras `[H]`, tablas, `lstlisting` y saltos de sección.
+- Herramientas habituales: `\Needspace{...}` (paquete `needspace`), `\enlargethispage` puntual, tablas en flujo con `\captionof{table}`, compactar tablas (`\small`, `\tabcolsep`) cuando corresponda, unir o reordenar párrafos para no dejar la introducción de una figura separada del cuerpo de la figura.
+- La corrección de espacios muertos **no es optativa**: es requisito de presentación.
+- Tras corregir una página, **volver a recorrer el PDF entero**: un arreglo local puede empeorar la paginación más adelante.
+
+## Tablas
+
+Mismo criterio que figuras: ubicación en la subsección que las describe, sin flotar a otra sección. Si `[H]` deja hueco, valorar `\captionof{table}` en `center` o `\Needspace` antes del bloque tabla + párrafo introductorio.
+
+## Checklist antes de entregar una versión
+
+1. Extensiones y nombres de archivo con `\texttt{}` en todo el `.tex`.
+2. Figuras legibles, dentro de márgenes, en la sección correcta.
+3. Cada listing introducido y explicado.
+4. PDF revisado **página por página** tras la última compilación.
+5. Sin espacios muertos evidentes al pie de página con contenido que debería ir junto al bloque anterior.
