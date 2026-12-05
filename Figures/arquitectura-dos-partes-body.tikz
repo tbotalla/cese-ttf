@@ -1,0 +1,70 @@
+% Sincronizar con Figures/arquitectura-dos-partes-diagram.tex
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  block/.style={
+    draw=black!82,
+    line width=0.9pt,
+    rounded corners=4pt,
+    fill=white,
+    align=center,
+    inner sep=8pt,
+    text width=2.5cm,
+    minimum width=2.95cm,
+    minimum height=1.45cm,
+    font=\sffamily\footnotesize
+  },
+  bus/.style={line width=1.1pt, draw=black!65},
+  arr/.style={
+    -{Stealth[length=3mm,width=2.4mm]},
+    line width=0.9pt,
+    draw=black!85
+  },
+  trunk/.style={arr, line width=1.15pt},
+  panel/.style={
+    draw=black!72,
+    line width=0.9pt,
+    rounded corners=6pt,
+    inner sep=22pt
+  }
+]
+  \def\Ytop{1.35}
+  \def\Ybot{-1.35}
+  \def\Xin{2.05}
+  \def\Xout{6.95}
+
+  \path[use as bounding box] (-1.15, -2.05) rectangle (18.55, 2.4);
+
+  \node[block] (gnss)  at (0, \Ytop) {GNSS NEO-M8N};
+  \node[block] (imu)   at (0, \Ybot) {IMU LSM6DSO};
+  \node[block] (mcu)   at (4.75, 0) {STM32F446RE\\(firmware)};
+  \node[block] (sd)    at (9.2, \Ytop) {microSD};
+  \node[block] (ble)   at (9.2, \Ybot) {BLE HC-10};
+
+  \node[block] (pwa)   at (14.45, \Ytop) {PWA en el\\navegador};
+  \node[block] (webbt) at (14.45, \Ybot) {Web Bluetooth};
+  \node[block] (viz)   at (17.95, \Ytop) {Visualización\\telemetría};
+
+  \begin{scope}[on background layer]
+    \node[panel, fill={rgb,255:red,255;green,228;blue,232},
+      fit=(gnss)(imu)(mcu)(sd)(ble)] {};
+    \node[panel, fill={rgb,255:red,220;green,240;blue,248},
+      fit=(pwa)(webbt)(viz)] {};
+  \end{scope}
+
+  \draw[bus] (\Xin, \Ytop) -- (\Xin, \Ybot);
+  \draw[arr] (gnss.east) -- (\Xin, \Ytop);
+  \draw[arr] (imu.east) -- (\Xin, \Ybot);
+  \draw[trunk] (\Xin, 0) -- (mcu.west);
+
+  \draw[bus] (\Xout, \Ytop) -- (\Xout, \Ybot);
+  \draw[trunk] (mcu.east) -- (\Xout, 0);
+  \draw[arr] (\Xout, \Ytop) -- (sd.west);
+  \draw[arr] (\Xout, \Ybot) -- (ble.west);
+
+  \draw[trunk] (ble.east) -- (webbt.west);
+
+  \draw[arr] (pwa.south) -- (webbt.north);
+  \draw[arr] (pwa.east) -- (viz.west);
+\end{tikzpicture}

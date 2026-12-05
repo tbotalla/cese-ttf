@@ -10,20 +10,23 @@ El capítulo se organiza en cinco ejes alineados con la estructura del proyecto.
 \section{Arquitectura del sistema}
 \label{sec:arquitectura-sistema}
 
-La arquitectura del prototipo se presenta en un recorrido encadenado. La figura~\ref{fig:arquitectura-dos-partes-cap3} sitúa primero las dos partes del sistema y el tipo de acoplamiento entre ellas. La figura~\ref{fig:interconexion-buses-cap3} detalla el lado embebido como bloques cableados al microcontrolador. La figura~\ref{fig:capas-software-cap3} contrasta a continuación las capas de software en el integrado y en el teléfono. El recorrido cierra con una subsección sobre el uso de la memoria interna del integrado, donde residen el firmware y los datos activos durante la ejecución.
-
-Tal como resume la figura~\ref{fig:arquitectura-dos-partes-cap3}, el dispositivo embebido en la motocicleta adquiere datos inerciales y de posicionamiento, registra series temporales en almacenamiento local y expone un enlace serie hacia un módulo BLE. El teléfono móvil concentra la interfaz de usuario, la visualización cartográfica y la recepción de telemetría cuando existe emparejamiento inalámbrico. Esa distribución, de acoplamiento flexible, preserva el registro autónomo aun si el conductor no abre la aplicación web.
+El prototipo comprende un dispositivo embebido en la motocicleta y una aplicación móvil en el teléfono del conductor. La figura~\ref{fig:arquitectura-dos-partes-cap3} resume cómo se reparten las funciones entre ambos y el tipo de acoplamiento que las une.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.72\textwidth]{Figures/arquitectura-dos-partes.png}
-	\caption[Arquitectura en dos partes]{Arquitectura general del sistema: dispositivo embebido y dispositivo móvil.}
+	\resizebox{0.92\textwidth}{!}{%
+		\input{Figures/arquitectura-dos-partes-body.tikz}%
+	}
+	\vspace{3mm}
+	\caption[Arquitectura en dos partes]{Arquitectura general del sistema: dispositivo embebido (panel izquierdo) y dispositivo móvil (panel derecho).}
 	\label{fig:arquitectura-dos-partes-cap3}
 \end{figure}
 
+El dispositivo embebido adquiere datos inerciales y de posicionamiento, registra series temporales en almacenamiento local y expone un enlace serie hacia un módulo BLE. La aplicación móvil concentra la interfaz de usuario, la visualización cartográfica y la recepción de telemetría cuando existe emparejamiento inalámbrico. Ese acoplamiento flexible preserva el registro autónomo en la motocicleta aun si el conductor no abre la aplicación web.
+
 \subsection{Interconexión de módulos}
 
-En el dispositivo embebido del prototipo el procesamiento se concentró en el microcontrolador STM32F446RE de la placa NUCLEO-F446RE \citep{st_nucleo_f446re}. A ese integrado se cablearon el receptor GNSS NEO-M8N, la unidad inercial LSM6DSO, el módulo de enlace Bluetooth HC-10 y el slot de tarjeta microSD, en correspondencia con los bloques del diagrama de dos partes. La figura~\ref{fig:interconexion-buses-cap3} resume la interconexión lógica entre el microcontrolador y esos periféricos.
+En el lado embebido, la figura~\ref{fig:interconexion-buses-cap3} detalla los bloques cableados al microcontrolador. En el prototipo el procesamiento se concentró en el STM32F446RE de la placa NUCLEO-F446RE \citep{st_nucleo_f446re}. A ese integrado se cablearon el receptor GNSS NEO-M8N, la unidad inercial LSM6DSO, el módulo de enlace Bluetooth HC-10 y el slot de tarjeta microSD, en correspondencia con los bloques del diagrama de dos partes.
 
 \begin{figure}[H]
 	\centering
@@ -36,7 +39,7 @@ Cada módulo se enlaza mediante la interfaz indicada en el diagrama: NEO-M8N por
 
 \subsection{Arquitectura de software}
 
-Con la interconexión de módulos definida, el software reparte las funciones equivalentes entre capas en el microcontrolador y en el teléfono. En el integrado intervienen la HAL, controladores para el GPS, la unidad inercial, el enlace Bluetooth y el manejo de la tarjeta microSD, además del middleware FatFs \citep{chan_fatfs}. Sobre esa base se emplea el sistema operativo de tiempo real FreeRTOS \citep{freertos}. Las tareas del planificador actúan como objetos activos del firmware, cada una con una responsabilidad acotada y una prioridad de ejecución. Las colas intercambian muestras y eventos entre la adquisición, el registro en tarjeta y el enlace Bluetooth. Los semáforos indican cuándo hay tramas GNSS o lecturas inerciales listas para procesar. El mutex reserva de forma exclusiva el bus SPI ante accesos concurrentes a la microSD. Con ese esquema coexisten en paralelo la adquisición de sensores, el registro local y la publicación por Bluetooth. El acceso al hardware queda mediado por drivers y por transferencias DMA en los enlaces de mayor caudal. En el teléfono, la PWA usa el Bluetooth del navegador \citep{mdn_pwa}\citep{w3c_web_bluetooth} para conectarse al dispositivo embebido y recibir telemetría. La figura~\ref{fig:capas-software-cap3} contrasta ambos lados del sistema.
+Con la interconexión de módulos definida, la figura~\ref{fig:capas-software-cap3} contrasta las capas de software en el integrado y en el teléfono. El software reparte las funciones equivalentes entre esas capas en el microcontrolador y en el dispositivo móvil. En el integrado intervienen la HAL, controladores para el GPS, la unidad inercial, el enlace Bluetooth y el manejo de la tarjeta microSD, además del middleware FatFs \citep{chan_fatfs}. Sobre esa base se emplea el sistema operativo de tiempo real FreeRTOS \citep{freertos}. Las tareas del planificador actúan como objetos activos del firmware, cada una con una responsabilidad acotada y una prioridad de ejecución. Las colas intercambian muestras y eventos entre la adquisición, el registro en tarjeta y el enlace Bluetooth. Los semáforos indican cuándo hay tramas GNSS o lecturas inerciales listas para procesar. El mutex reserva de forma exclusiva el bus SPI ante accesos concurrentes a la microSD. Con ese esquema coexisten en paralelo la adquisición de sensores, el registro local y la publicación por Bluetooth. El acceso al hardware queda mediado por drivers y por transferencias DMA en los enlaces de mayor caudal. En el teléfono, la PWA usa el Bluetooth del navegador \citep{mdn_pwa}\citep{w3c_web_bluetooth} para conectarse al dispositivo embebido y recibir telemetría.
 
 \begin{figure}[H]
 	\centering
@@ -45,12 +48,12 @@ Con la interconexión de módulos definida, el software reparte las funciones eq
 	\label{fig:capas-software-cap3}
 \end{figure}
 
-Las capas del diagrama anterior condicionan el uso de memoria y el reparto de tareas descrito en la sección~\ref{sec:diseno-firmware}. A continuación se resume dónde reside el programa embarcado y las estructuras de datos en tiempo de ejecución.
+Las capas del diagrama anterior condicionan el uso de memoria y el reparto de tareas descrito en la sección~\ref{sec:diseno-firmware}.
 
 \subsection{Uso de la memoria del integrado}
 \label{sec:modelo-memoria-mcu}
 
-El código del firmware reside en la memoria flash interna. En la SRAM se ubican las pilas de las tareas del RTOS, los buffers de DMA, las colas de mensajes y las estructuras de telemetría. Entre estas últimas se incluyen el estado de los controladores, el búfer circular del GNSS y las áreas de trabajo que FatFs emplea durante las escrituras en la tarjeta. Todo ello permanece acotado a los 512 KiB de flash y los 128 KiB de SRAM del STM32F446RET6, sin memoria de programa ni RAM externas. La descripción de pines, relojes, instancias de DMA y periféricos se generó con STM32CubeMX y se integró al proyecto en STM32CubeIDE \citep{st_stm32cubeide}. El IWDG se habilita como supervisión ante bloqueos del software y se alimenta de forma periódica desde una tarea dedicada del RTOS.
+Para cerrar el recorrido arquitectónico, a continuación se resume el uso de la memoria interna del integrado, donde residen el firmware y los datos activos durante la ejecución. El código del firmware reside en la memoria flash interna. En la SRAM se ubican las pilas de las tareas del RTOS, los buffers de DMA, las colas de mensajes y las estructuras de telemetría. Entre estas últimas se incluyen el estado de los controladores, el búfer circular del GNSS y las áreas de trabajo que FatFs emplea durante las escrituras en la tarjeta. Todo ello permanece acotado a los 512 KiB de flash y los 128 KiB de SRAM del STM32F446RET6, sin memoria de programa ni RAM externas. La descripción de pines, relojes, instancias de DMA y periféricos se generó con STM32CubeMX y se integró al proyecto en STM32CubeIDE \citep{st_stm32cubeide}. El IWDG se habilita como supervisión ante bloqueos del software y se alimenta de forma periódica desde una tarea dedicada del RTOS.
 
 %----------------------------------------------------------------------------------------
 \section{Diseño del hardware}

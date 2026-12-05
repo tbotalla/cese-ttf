@@ -1,43 +1,52 @@
-% Cuerpo TikZ (incluir con \input desde la memoria; requiere tikz en el preámbulo)
+% Figura 1.1 — estilo y paleta alineados con arquitectura-dos-partes-body.tikz
 \begin{tikzpicture}[
   font=\sffamily,
   line cap=round,
   line join=round,
-  box/.style={
-    draw=black!88,
+  block/.style={
+    draw=black!82,
     line width=0.9pt,
-    rounded corners=5pt,
-    minimum width=3.1cm,
-    minimum height=1.35cm,
+    rounded corners=4pt,
     align=center,
-    inner sep=6pt,
-    font=\sffamily\bfseries\large
+    inner sep=8pt,
+    text width=2.5cm,
+    minimum width=2.95cm,
+    minimum height=1.45cm,
+    font=\sffamily\footnotesize
   },
-  veh/.style={box, fill={rgb,255:red,221;green,211;blue,236}},
-  emb/.style={
-    box,
-    fill={rgb,255:red,246;green,234;blue,207},
-    minimum width=3.75cm,
-    minimum height=1.5cm
+  blockVeh/.style={
+    block,
+    fill={rgb,255:red,221;green,211;blue,236}
+  },
+  blockEmb/.style={
+    block,
+    fill={rgb,255:red,255;green,228;blue,232}
+  },
+  blockVis/.style={
+    block,
+    fill={rgb,255:red,220;green,240;blue,248}
   },
   arr/.style={
-    -{Stealth[length=3.2mm,width=2.4mm]},
-    line width=0.95pt,
+    -{Stealth[length=3mm,width=2.4mm]},
+    line width=0.9pt,
     draw=black!85
   },
+  trunk/.style={arr, line width=1.15pt},
   edgeLbl/.style={
-    font=\sffamily\bfseries,
-    inner sep=1.5pt,
-    text=black!90
+    font=\sffamily\bfseries\footnotesize,
+    text=black!88,
+    inner sep=2pt
   }
 ]
-  \node[veh] (v) {Vehículo};
-  \node[emb, right=3.1cm of v] (d) {Dispositivo\\embebido};
-  \node[veh, right=3.1cm of d] (vis) {Visualización};
+  \path[use as bounding box] (-1.6, -1.1) rectangle (13.9, 1.2);
 
-  \draw[arr] (v.east) -- (d.west);
-  \node[edgeLbl] at ($(v.east)!0.5!(d.west)+(0,6.5mm)$) {Magnitudes};
+  \node[blockVeh] (v)   at (0, 0) {Vehículo};
+  \node[blockEmb] (d)   at (6.2, 0) {Dispositivo\\embebido};
+  \node[blockVis] (vis) at (12.4, 0) {Visualización};
 
-  \draw[arr] (d.east) -- (vis.west);
-  \node[edgeLbl] at ($(d.east)!0.5!(vis.west)+(0,6.5mm)$) {Telemetría};
+  \draw[trunk] (v.east) -- (d.west);
+  \node[edgeLbl, anchor=south] at ($(v.east)!0.5!(d.west)+(0,1.2mm)$) {Magnitudes};
+
+  \draw[trunk] (d.east) -- (vis.west);
+  \node[edgeLbl, anchor=south] at ($(d.east)!0.5!(vis.west)+(0,1.2mm)$) {Telemetría};
 \end{tikzpicture}

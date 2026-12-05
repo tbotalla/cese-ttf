@@ -1,0 +1,14 @@
+{
+  "pdf": "/home/tbotalla/workspace/cese-ttf/Figures/arquitectura-dos-partes-diagram.pdf",
+  "mode": "research",
+  "text_plot_overlap_check": false,
+  "plot_label_regex": null,
+  "page": {
+    "width": 582.3350219726562,
+    "height": 150.052001953125
+  },
+  "text_box_count": 11,
+  "title": null,
+  "issues": [],
+  "status": "pass"
+}

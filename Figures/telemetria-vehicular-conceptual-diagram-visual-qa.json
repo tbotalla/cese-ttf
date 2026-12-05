@@ -1,0 +1,14 @@
+{
+  "pdf": "/home/tbotalla/workspace/cese-ttf/Figures/telemetria-vehicular-conceptual-diagram.pdf",
+  "mode": "research",
+  "text_plot_overlap_check": false,
+  "plot_label_regex": null,
+  "page": {
+    "width": 401.4049987792969,
+    "height": 93.35900115966797
+  },
+  "text_box_count": 6,
+  "title": null,
+  "issues": [],
+  "status": "pass"
+}
