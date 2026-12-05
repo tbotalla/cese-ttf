@@ -26,6 +26,30 @@
 \usepackage{tabularx}       % Tablas al ancho de \textwidth (columna X)
 \usepackage{eso-pic}        % Permite agregar fondos
 \usepackage{hyperref}       % Manejo de hipervínculos y marcadores
+\usepackage{listings}       % Formato de código con resaltado
+\usepackage{xcolor}         % Colores para listings
+\usepackage{seqsplit}       % Partir líneas largas sin salirse del margen
+\usepackage{needspace}      % Evitar cortes de bloques (p. ej. listings) entre páginas
+
+% Configuración de estilo para código JSON
+\lstdefinestyle{json}{
+    basicstyle=\ttfamily\small,
+    numbers=none,
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=true,
+    columns=flexible,
+    keepspaces=true,
+    showstringspaces=false,
+    commentstyle=\color{gray},
+    stringstyle=\color{blue},
+    numberstyle=\color{orange},
+    xleftmargin=15pt,
+    xrightmargin=15pt,
+    framexleftmargin=10pt,
+    framexrightmargin=10pt,
+    backgroundcolor=\color{gray!5}
+}
 
 % Redefinición de caracteres problemáticos en marcadores
 \hypersetup{
