@@ -26,7 +26,9 @@ En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de ap
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.92\textwidth]{Figures/telemetria-vehicular-conceptual-lg.png}
+	\resizebox{0.98\textwidth}{!}{%
+		\input{Figures/telemetria-vehicular-conceptual-body.tikz}%
+	}
 	\caption{Vista conceptual de un sistema de telemetría vehicular.}
 	\label{fig:telemetria-vehicular-conceptual}
 \end{figure}
@@ -102,6 +104,6 @@ El alcance comprendió el diseño e implementación de un prototipo embarcado so
 
 En el firmware se incluyó un sistema operativo de tiempo real para ejecutar de forma concurrente el muestreo de sensores, el registro en tarjeta de memoria removible y el enlace BLE. Esa organización buscó aislar las rutinas periódicas de las operaciones de entrada-salida de mayor latencia y mantener acotados los tiempos de respuesta del dispositivo.
 
-La arquitectura de bloques del dispositivo y la interconexión de periféricos se presentan en el capítulo~\ref{Chapter2}.
+La arquitectura de bloques del dispositivo y la interconexión de periféricos se presentan en el capítulo~\ref{Chapter3}.
 
 Quedaron fuera del alcance cualquier tipo de certificación u homologación del dispositivo, la conexión con la electrónica de la motocicleta mediante bus CAN u otros enlaces de diagnóstico y el uso de servicios en la nube para almacenamiento remoto. Tampoco se buscó igualar el desempeño ni el costo de dispositivos comerciales de competición. El foco fue proveer una solución extensible y de costo moderado para conductores particulares.
