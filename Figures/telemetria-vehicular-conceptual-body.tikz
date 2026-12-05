@@ -1,0 +1,43 @@
+% Cuerpo TikZ (incluir con \input desde la memoria; requiere tikz en el preámbulo)
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  box/.style={
+    draw=black!88,
+    line width=0.9pt,
+    rounded corners=5pt,
+    minimum width=3.1cm,
+    minimum height=1.35cm,
+    align=center,
+    inner sep=6pt,
+    font=\sffamily\bfseries\large
+  },
+  veh/.style={box, fill={rgb,255:red,221;green,211;blue,236}},
+  emb/.style={
+    box,
+    fill={rgb,255:red,246;green,234;blue,207},
+    minimum width=3.75cm,
+    minimum height=1.5cm
+  },
+  arr/.style={
+    -{Stealth[length=3.2mm,width=2.4mm]},
+    line width=0.95pt,
+    draw=black!85
+  },
+  edgeLbl/.style={
+    font=\sffamily\bfseries,
+    inner sep=1.5pt,
+    text=black!90
+  }
+]
+  \node[veh] (v) {Vehículo};
+  \node[emb, right=3.1cm of v] (d) {Dispositivo\\embebido};
+  \node[veh, right=3.1cm of d] (vis) {Visualización};
+
+  \draw[arr] (v.east) -- (d.west);
+  \node[edgeLbl] at ($(v.east)!0.5!(d.west)+(0,6.5mm)$) {Magnitudes};
+
+  \draw[arr] (d.east) -- (vis.west);
+  \node[edgeLbl] at ($(d.east)!0.5!(vis.west)+(0,6.5mm)$) {Telemetría};
+\end{tikzpicture}
