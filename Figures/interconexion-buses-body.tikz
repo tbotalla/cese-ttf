@@ -1,0 +1,127 @@
+% Figura 3.2 — interconexión MCU / periféricos (layout columnas Sensores | MCU | Salida)
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  sensBlock/.style={
+    memblock,
+    text width=2.72cm,
+    minimum width=3.08cm
+  },
+  busLbl/.style={
+    memedgeLbl,
+    text=black!88,
+    inner sep=1pt,
+    rounded corners=0.6pt,
+    font=\sffamily\scriptsize
+  },
+  colTitle/.style={
+    mempaneltitle,
+    inner sep=0pt
+  },
+  busPath/.style={
+    -{Stealth[length=3mm,width=2.4mm]},
+    line width=0.9pt,
+    draw=black!85,
+    rounded corners=1.6mm
+  }
+]
+  \def\sensExitPad{6.5mm}
+  \def\mcuOutPad{10.5mm}
+  \def\colSens{0}
+  \def\colMcu{6.2}
+  \def\colOut{12.4}
+  \def\dy{2.08}
+  \def\titleBand{0.42cm}
+
+  \node[sensBlock] (imu) at (\colSens, \dy) {IMU};
+  \node[sensBlock] (pres) at (\colSens, 0) {Presión y temperatura};
+  \node[sensBlock] (gps) at (\colSens, -\dy) {GPS};
+
+  \node[memblock, minimum height=2.7cm] (mcu) at (\colMcu, 0) {STM32F446RE};
+
+  \node[memblock] (sd) at (\colOut, \dy) {microSD};
+  \node[memblock] (ble) at (\colOut, 0) {Bluetooth};
+  \node[memblock, text width=2.42cm] (usb) at (\colOut, -\dy) {USB VCP Debug};
+
+  \coordinate (sensTitlePad) at ([yshift=\titleBand]imu.north);
+  \coordinate (mcuTitlePad) at ([yshift=\titleBand]mcu.north);
+  \coordinate (outTitlePad) at ([yshift=\titleBand]sd.north);
+
+  \begin{scope}[on background layer]
+    \node[
+      mempanel,
+      fill={rgb,255:red,221;green,211;blue,236},
+      inner xsep=14pt,
+      inner ysep=16pt,
+      fit=(sensTitlePad)(imu)(gps)
+    ] (senspanel) {};
+    \node[
+      mempanel,
+      fill={rgb,255:red,255;green,228;blue,232},
+      inner xsep=24pt,
+      inner ysep=24pt,
+      fit=(mcuTitlePad)(mcu)
+    ] (mcupanel) {};
+    \node[
+      mempanel,
+      fill={rgb,255:red,220;green,240;blue,248},
+      inner xsep=14pt,
+      inner ysep=16pt,
+      fit=(outTitlePad)(sd)(usb)
+    ] (outpanel) {};
+  \end{scope}
+
+  \node[colTitle] at ($(senspanel.north)!0.36!(imu.north)$) {Sensores};
+  \node[colTitle] at ($(mcupanel.north)!0.36!(mcu.north)$) {Microcontrolador};
+  \node[colTitle] at ($(outpanel.north)!0.36!(sd.north)$) {Salida};
+
+  \coordinate (mcuWin) at ($(mcu.south west)!0.74!(mcu.north west)$);
+  \coordinate (mcuWmid) at (mcu.west);
+  \coordinate (mcuWout) at ($(mcu.south west)!0.26!(mcu.north west)$);
+  \coordinate (mcuEin) at ($(mcu.south east)!0.74!(mcu.north east)$);
+  \coordinate (mcuEmid) at (mcu.east);
+  \coordinate (mcuEout) at ($(mcu.south east)!0.26!(mcu.north east)$);
+
+  \coordinate (imuHop) at ([xshift=\sensExitPad]imu.east);
+  \coordinate (presHop) at ([xshift=\sensExitPad]pres.east);
+  \coordinate (gpsHop) at ([xshift=\sensExitPad]gps.east);
+
+  % --- Flechas de ENTRADA (Sensores → MCU) ---
+  \draw[busPath] (imu.east) -- (imuHop) |- (mcuWin);
+  \draw[busPath] (pres.east) -- (presHop) -- (mcuWmid);
+  \draw[busPath] (gps.east) -- (gpsHop) |- (mcuWout);
+
+  % --- Flechas de SALIDA (MCU → Salida) ---
+  \coordinate (outTop) at ([xshift=\mcuOutPad]mcuEin);
+  \coordinate (outMid) at ([xshift=\mcuOutPad]mcuEmid);
+  \coordinate (outBot) at ([xshift=\mcuOutPad]mcuEout);
+
+  \draw[busPath] (mcuEin) -- (outTop) |- (sd.west);
+  \draw[busPath] (mcuEmid) -- (outMid) -- (ble.west);
+  \draw[busPath] (mcuEout) -- (outBot) |- (usb.west);
+
+  % --- Labels en la zona blanca izquierda (entre senspanel y mcupanel) ---
+  \coordinate (gapLeftX) at ($(senspanel.east)!0.5!(mcupanel.west)$);
+
+  \node[busLbl, anchor=south]
+    at ([yshift=1.5mm]gapLeftX |- mcuWin) {I2C};
+  \node[busLbl, anchor=south]
+    at ([yshift=1.5mm]gapLeftX |- mcuWmid) {I2C};
+  \node[busLbl, anchor=north]
+    at ([yshift=-2.5mm]gapLeftX |- mcuWout) {UART};
+
+  % --- Labels en la zona blanca derecha (entre mcupanel y outpanel) ---
+  \coordinate (gapRightX) at ($(mcupanel.east)!0.5!(outpanel.west)$);
+
+  \node[busLbl, anchor=south]
+    at ([yshift=1.5mm]gapRightX |- mcuEin) {SPI};
+  \node[busLbl, anchor=south]
+    at ([yshift=1.5mm]gapRightX |- mcuEmid) {UART};
+  \node[busLbl, anchor=north]
+    at ([yshift=-2.5mm]gapRightX |- mcuEout) {UART};
+
+  \path[use as bounding box]
+    ($(senspanel.south west)+(-0.18, -0.22)$) rectangle
+    ($(outpanel.north east)+(0.18, 0.28)$);
+\end{tikzpicture}
