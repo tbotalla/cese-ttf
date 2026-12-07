@@ -102,7 +102,7 @@ d.ellipse((plus_btn_cx-plus_btn_r, plus_btn_cy-plus_btn_r,
           fill=white, outline=gray_border, width=2)
 d.text((plus_btn_cx-8, plus_btn_cy-14), '+', fill=text_dark, font=font_title)
 
-# ==== VELOCIDAD (izquierda) Y RUMBO (derecha) ====
+# ==== VELOCIDAD | INCLINACIÓN | RUMBO ====
 info_y = map_y + map_h + 20
 info_h = 95  # Aumentar de 85 a 95 para dar más espacio arriba
 draw_rounded_rect(d, (20, info_y, W-20, info_y+info_h), radius=8, fill=gray_light, outline=gray_border, width=2)
@@ -110,6 +110,13 @@ draw_rounded_rect(d, (20, info_y, W-20, info_y+info_h), radius=8, fill=gray_ligh
 # IZQUIERDA: Velocidad (bajar un poco)
 d.text((40, info_y+20), 'Velocidad', fill=text_dark, font=font_small)
 d.text((40, info_y+50), '0.0 km/h', fill=text_dark, font=font_title)
+
+# CENTRO: Inclinación (misma disposición tipográfica que Rumbo: etiqueta + valor grande)
+panel_w = W - 40
+col_w = panel_w / 3
+incl_x = int(20 + col_w + 25)
+d.text((incl_x, info_y + 20), 'Inclinación', fill=text_dark, font=font_small)
+d.text((incl_x + 15, info_y + 50), '0°', fill=text_dark, font=font_title)
 
 # DERECHA: Rumbo + brújula (bajar un poco)
 compass_cx = W - 70
@@ -227,6 +234,7 @@ img.save('/home/tbotalla/workspace/cese-ttf/Figures/wireframe-app-movil.png')
 img.save('/home/tbotalla/workspace/cese-ttf/Figures/wireframe-app-movil.jpg', quality=95)
 
 print('✓ Wireframe ajustado:')
+print('  - Panel central: Inclinación 0° entre velocidad y rumbo')
 print('  - Letra N del rumbo más arriba (sin solaparse con flecha/círculo/borde)')
 print('  - Cajas IMU y GPS más grandes (220→250px alto)')
 print('  - Más espacio para valores de giroscopio')
