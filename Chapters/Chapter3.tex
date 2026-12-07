@@ -291,9 +291,10 @@ El firmware valida el checksum de cada sentencia antes de procesar los campos. L
 
 En USART3 el módulo HC-10 funciona como túnel serie hacia el teléfono. El microcontrolador envía octetos por UART y el módulo los reexpone por BLE para que el navegador móvil los reciba.
 
-La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON} a partir del mismo registro de 500 ms que publica el módulo \texttt{telemetry} y que alimenta el \texttt{CSV}. Cada ciclo emite una única trama que reúne las magnitudes inerciales, de posicionamiento y el resultado de \texttt{maneuver\_detect} en el período. No se definió un protocolo binario propietario sobre el UART. El código~\ref{cod:json-telemetria} muestra un ejemplo con valores numéricos representativos:
+La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON} a partir del mismo \texttt{TelemetryRecord} de 500 ms que alimenta el \texttt{CSV}. Cada ciclo emite una trama con magnitudes inerciales, de posicionamiento y el resultado de \texttt{maneuver\_detect}. No se definió un protocolo binario propietario sobre el UART.
 
-\Needspace{26\baselineskip}
+La trama es un objeto con marca temporal \texttt{t} en la raíz y tres objetos anidados: \texttt{imu} (magnitudes inerciales y temperatura), \texttt{gps} (fijación y navegación) y \texttt{events} (código y estado de maniobra). Los valores numéricos se publican como enteros escalados, con la misma semántica que el registro \texttt{CSV} en la microSD. El código~\ref{cod:json-telemetria} muestra un ejemplo representativo:
+
 \begin{lstlisting}[
 	style=json,
 	caption={Trama de telemetría en formato \texttt{JSON} enviada por USART3 hacia el HC-10.},
@@ -301,32 +302,15 @@ La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON} a part
 ]
 {
   "t": "2024-06-15 08:30:45Z",
-  "imu": {
-    "ax": -2,
-    "ay": 244,
-    "az": 948,
-    "gx": 15,
-    "gy": -8,
-    "gz": -2,
-    "temp": 2964
-  },
-  "gps": {
-    "fix": 2,
-    "lat": -34591287,
-    "lon": -58424468,
-    "alt": 2880,
-    "spd": 630,
-    "sats": 7,
-    "cog": 12450
-  },
-  "events": {
-    "code": 0,
-    "state": 0
-  }
+  "imu": { "ax": -2, "ay": 244, "az": 948, "gx": 15, "gy": -8, "gz": -2, "temp": 2964 },
+  "gps": { "fix": 2, "lat": -34591287, "lon": -58424468, "alt": 2880, "spd": 630, "sats": 7, "cog": 12450 },
+  "events": { "code": 0, "state": 0 }
 }
 \end{lstlisting}
 
-El campo \texttt{t} en la raíz del objeto transporta la hora UTC en formato \texttt{AAAA-MM-DD HH:MM:SSZ} (resolución de un segundo), extraída de las sentencias NMEA cuando el calendario es válido. Si la fecha no es válida, la cadena se publica vacía. La PWA, ante una fecha vacía, emplea la hora del navegador como referencia de animación. La sección \texttt{imu} agrupa \texttt{ax}, \texttt{ay}, \texttt{az}, \texttt{gx}, \texttt{gy}, \texttt{gz} y \texttt{temp} como enteros escalados (aceleraciones en centésimas de m/s\textsuperscript{2}, velocidades angulares en centésimas de grado/s, temperatura en centésimas de °C). La sección \texttt{gps} incluye \texttt{fix}, \texttt{lat}, \texttt{lon}, \texttt{alt}, \texttt{spd}, \texttt{sats} y \texttt{cog} con la misma semántica y escalas que el registro plano en \texttt{CSV} descrito más adelante. La sección \texttt{events} expone \texttt{code} y \texttt{state} como enteros sin signo, homólogos a \texttt{evt\_code} y \texttt{evt\_state} del \texttt{TelemetryRecord}. El campo \texttt{code} sigue la codificación de la tabla~\ref{tab:event-codes}. El campo \texttt{state} indica la fase de la máquina de estados del módulo \texttt{maneuver\_detect} en ese instante. La secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resume en la figura~\ref{fig:cap3-secuencia-comunicacion}.
+El campo \texttt{t} transporta la hora UTC con resolución de un segundo, extraída de NMEA cuando el calendario es válido. Si la fecha no es válida, la cadena se publica vacía y la PWA emplea la hora del navegador como referencia de animación. En \texttt{imu}, las aceleraciones se expresan en centésimas de m/s\textsuperscript{2}, las velocidades angulares en centésimas de grado/s y la temperatura en centésimas de °C. Los campos de \texttt{gps} conservan las escalas del \texttt{CSV} descrito más adelante. En \texttt{events}, \texttt{code} y \texttt{state} son homólogos a \texttt{evt\_code} y \texttt{evt\_state}: el primero sigue la codificación de la tabla~\ref{tab:event-codes} y el segundo indica la fase de \texttt{maneuver\_detect} en ese instante.
+
+La secuencia entre el ciclo de telemetría, el módulo HC-10 y el dispositivo móvil se resume en la figura~\ref{fig:cap3-secuencia-comunicacion}.
 
 \Needspace{10\baselineskip}
 \begin{figure}[H]
@@ -343,9 +327,8 @@ El campo \texttt{t} en la raíz del objeto transporta la hora UTC en formato \te
 
 La tarea \texttt{TaskSDLog} almacena las muestras de telemetría en archivos \texttt{CSV} en la tarjeta microSD, uno por cada hora UTC (\texttt{telem\_YYYYMMDD\_HH.csv}). Cada fila corresponde a un \texttt{TelemetryRecord} publicado a 2 Hz por \texttt{TaskIMU}. La escritura física en la tarjeta no ocurre en cada período: para reducir el acceso al bus SPI, \texttt{TaskSDLog} agrupa filas en SRAM y las persiste en lotes mediante \texttt{FatFs}. El driver SPI2 de la tarjeta utiliza DMA, como se resume en la tabla~\ref{tab:parametros-buses}. Cada archivo lleva un encabezado de columnas en la primera fila y filas ordenadas según la secuencia de publicación.
 
-La primera fila del archivo declara los nombres de las columnas. Cada fila posterior contiene una muestra con marca temporal, magnitudes inerciales y de navegación. El código~\ref{cod:csv-telem} muestra el encabezado y un ejemplo de tres muestras consecutivas:
+La primera fila del archivo declara los nombres de las columnas. Cada fila posterior es una muestra de 500 ms con los mismos campos que el \texttt{JSON} del enlace serie: marca temporal \texttt{t}, magnitudes inerciales, datos GNSS, rumbo y estado de maniobra (\texttt{evt\_code}, \texttt{evt\_state}). A 2 Hz pueden coexistir dos filas con el mismo \texttt{t} dentro del mismo segundo UTC. El código~\ref{cod:csv-telem} muestra el encabezado y tres muestras consecutivas:
 
-\Needspace{14\baselineskip}
 \begin{lstlisting}[
 	style=csvtelemetria,
 	caption={Encabezado y muestras consecutivas de un archivo de telemetría \texttt{CSV}.},
@@ -356,8 +339,6 @@ t,ax,ay,az,gx,gy,gz,temp,fix,lat,lon,alt,spd,sats,cog,evt_code,evt_state
 2024-06-15 08:30:45Z,-3,245,947,14,-7,-3,2965,2,-34591287,-58424468,2880,631,7,12451,3,2
 2024-06-15 08:30:45Z,-2,243,949,16,-9,-2,2963,2,-34591287,-58424468,2881,632,7,12450,3,3
 \end{lstlisting}
-
-Este \texttt{CSV} contiene los mismos campos del protocolo \texttt{JSON} de la subsección~\ref{sec:protocolo-telemetria-serie}. A 2 Hz suelen aparecer dos filas por segundo UTC con el mismo \texttt{t} hasta que avanza el reloj. 
 
 El nombre del archivo sigue el patrón \texttt{telem\_YYYYMMDD\_HH.csv}, a partir de la hora contenida en \texttt{t}. Si aún no hay calendario, se emplea una convención de respaldo ligada al arranque. Al cambiar la hora UTC, \texttt{TaskSDLog} cierra el fichero vigente y abre el de la nueva hora. Mientras permanece la misma hora, las muestras se acumulan en un buffer intermedio en SRAM y se vuelcan en lotes de hasta 20 registros. Cada volcado solicita el mutex \texttt{mutexSD}, escribe el bloque mediante \texttt{FatFs} y libera el mutex. Si la escritura falla por tarjeta llena, error de \texttt{FatFs} o ausencia de tarjeta, el firmware descarta el lote y registra el evento en el canal de depuración sin interrumpir la adquisición ni el enlace Bluetooth. La estrategia de buffering reduce la frecuencia de acceso al bus SPI y permite que \texttt{TaskIMU} y \texttt{TaskGPS} ejecuten sin demoras prolongadas por operaciones de entrada-salida.
 
