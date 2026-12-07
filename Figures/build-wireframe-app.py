@@ -231,7 +231,6 @@ d.polygon([(W-50, log_y+22), (W-40, log_y+32), (W-30, log_y+22)], fill=text_dark
 
 # Guardar
 img.save('/home/tbotalla/workspace/cese-ttf/Figures/wireframe-app-movil.png')
-img.save('/home/tbotalla/workspace/cese-ttf/Figures/wireframe-app-movil.jpg', quality=95)
 
 print('✓ Wireframe ajustado:')
 print('  - Panel central: Inclinación 0° entre velocidad y rumbo')

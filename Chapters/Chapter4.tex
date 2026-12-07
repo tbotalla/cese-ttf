@@ -43,7 +43,7 @@ Ambas técnicas ofrecen un enfoque estructurado para diseñar casos de prueba so
 
 \subsection{Instrumentación y entorno}
 
-Se emplearon diversas herramientas para instrumentar los ensayos. En la placa de pruebas se utilizó un multímetro para comprobar continuidad y niveles de alimentación, y un osciloscopio para observar la actividad en los buses serie, I2C y SPI. El depurador ST-LINK se utilizó para programar el microcontrolador y revisar trazas del firmware, mientras que el teléfono emparejado al módulo BLE sirvió como extremo de la prueba de integración con la PWA. Durante el desarrollo del firmware se ejecutó el conjunto de pruebas automatizadas sobre los módulos, empleando \textit{mocks} sobre la capa de abstracción del microcontrolador y los frameworks Ceedling \citep{ceedling}, Unity \citep{unity} y CMock \citep{cmock}.
+Se emplearon diversas herramientas para instrumentar los ensayos. En la placa de pruebas se utilizó un multímetro para comprobar continuidad y niveles de alimentación, y un osciloscopio para observar la actividad en los buses serie, I2C y SPI. El depurador ST-LINK se utilizó para programar el microcontrolador y revisar trazas del firmware, mientras que el teléfono emparejado al módulo BLE sirvió como extremo de la prueba de integración con la PWA. Durante el desarrollo del firmware se ejecutó el conjunto de pruebas automatizadas sobre los módulos, empleando \textit{mocks} sobre la capa de abstracción del microcontrolador y los frameworks Ceedling, Unity y CMock.
 
 \subsection{Criterios de aceptación}
 
@@ -64,9 +64,9 @@ La preparación del hardware bajo prueba implicó dos etapas de montaje. En prim
 
 \subsection{Montaje en placa de pruebas}
 
-En esta etapa se cablearon los módulos al conector Morpho de la Nucleo, siguiendo la asignación de buses USART, I2C y SPI definida en el capítulo~\ref{sec:comunicaciones-implementacion}. Esta primera validación permitió comprobar de forma incremental cada subsistema antes de comprometer el diseño del circuito impreso.
+En esta etapa se cablearon los módulos al conector Morpho de la placa NUCLEO-F446RE, siguiendo la asignación de buses USART, I2C y SPI definida en el capítulo~\ref{sec:comunicaciones-implementacion}. Esta primera validación permitió comprobar de forma incremental cada subsistema antes de comprometer el diseño del circuito impreso.
 
-Dado que se utilizó el puerto USB provisto por la computadora host, el depurador de ST-LINK permitió evaluar en tiempo real el código del firmware. Se comprobó que el HC-10 se empareje con el teléfono mediante Web Bluetooth, de modo que la PWA recibiera las tramas \texttt{JSON} generadas en el firmware.
+Dado que se utilizó el puerto USB provisto por la computadora host, el depurador de ST-LINK permitió evaluar en tiempo real el código del firmware. Se comprobó que el HC-10 se emparejara con el teléfono mediante Web Bluetooth, de modo que la PWA recibiera las tramas \texttt{JSON} generadas en el firmware.
 
 Las comprobaciones en esta etapa incluyeron continuidad y polaridad de cableado, validación de todos los periféricos y la creación de archivos de telemetría por horarios en la microSD. También se revisaron los niveles de alimentación y actividad de señales en los buses principales.
 
