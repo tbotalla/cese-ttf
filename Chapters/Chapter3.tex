@@ -137,15 +137,16 @@ El planificador del sistema operativo es preemptivo, es decir que una tarea de m
 
 El módulo \texttt{telemetry} define el tipo \texttt{TelemetryRecord} con todos los campos del registro \texttt{CSV} y de la trama \texttt{JSON} (inerciales, posicionamiento, detección de maniobras, y marca temporal interna). La instancia \texttt{liveTelemetry} materializa ese tipo en SRAM como registro en edición. Un buffer circular \texttt{bufTelemetry} conserva hasta ocho copias ya publicadas. \texttt{TaskSDLog} avanza el puntero de lectura. Cada publicación en el buffer activa el semáforo \texttt{semTelemetry} cuando hay un registro pendiente de grabar en la microSD.
 
-El acceso a \texttt{liveTelemetry} y a \texttt{bufTelemetry} se canaliza mediante las rutinas del módulo \texttt{telemetry}, que toman el mutex \texttt{mutexTelemetry} antes de leer o modificar campos. \texttt{TaskGPS} escribe en \texttt{liveTelemetry} los datos de posicionamiento cuando valida una sentencia NMEA. \texttt{TaskIMU}, cada 500 ms, completa los campos inerciales, ejecuta \texttt{maneuver\_detect} y archiva una copia íntegra en \texttt{bufTelemetry}. \texttt{TaskSDLog} solo extrae registros del historial en \texttt{bufTelemetry} y no altera \texttt{liveTelemetry}. \texttt{TaskBLE} consulta el último registro publicado en \texttt{bufTelemetry} para formatear el \texttt{JSON}. Las secciones críticas se mantienen breves para limitar el tiempo de espera de las tareas de mayor prioridad. \texttt{TaskSDLog} drena \texttt{bufTelemetry} cuando \texttt{semTelemetry} indica registros pendientes, acumula filas con cadencia lógica de 500 ms y las persiste en el archivo \texttt{CSV} de la hora vigente mediante volcados en lote a la tarjeta. \texttt{TaskBLE} lee el registro más reciente, formatea tramas \texttt{JSON} cada 500 ms y las envía por USART3 hacia el HC-10, de modo que el contenido visible por Bluetooth coincida con el último registro del flujo de registro local. El semáforo \texttt{semNMEA} sincroniza la llegada de tramas completas recibidas por DMA. El mutex \texttt{mutexSD} coordina el acceso al bus SPI cuando \texttt{TaskSDLog} solicita el recurso. El detalle de esas primitivas aparece en la tabla~\ref{tab:colas-rtos}.
-
-El kernel de FreeRTOS se configuró con un tick de 1 ms (\texttt{configTICK\_RATE\_HZ} igual a 1.000) y cinco niveles de prioridad (\texttt{configMAX\_PRIORITIES} igual a 5). El esquema de gestión de memoria empleado fue heap\_4, que permite asignación y liberación dinámica con fusión de bloques adyacentes. El tamaño total del heap se fijó en 16 KiB (\texttt{configTOTAL\_HEAP\_SIZE}), suficiente para las pilas de las tareas, los objetos de sincronización del kernel y las estructuras del planificador dentro de los 128 KiB de SRAM disponibles.
+El acceso a \texttt{liveTelemetry} y a \texttt{bufTelemetry} se canaliza mediante las rutinas del módulo \texttt{telemetry}, que toman el mutex \texttt{mutexTelemetry} antes de leer o modificar campos. \texttt{TaskGPS} escribe en \texttt{liveTelemetry} los datos de posicionamiento cuando valida una sentencia NMEA. \texttt{TaskIMU}, cada 500 ms, completa los campos inerciales, ejecuta \texttt{maneuver\_detect} y archiva una copia íntegra en \texttt{bufTelemetry}. \texttt{TaskSDLog} solo extrae registros del historial en \texttt{bufTelemetry} y no altera \texttt{liveTelemetry}. \texttt{TaskBLE} consulta el último registro publicado en \texttt{bufTelemetry} para formatear el \texttt{JSON}. Las secciones críticas se mantienen breves para limitar el tiempo de espera de las tareas de mayor prioridad. \texttt{TaskSDLog} drena \texttt{bufTelemetry} cuando \texttt{semTelemetry} indica registros pendientes, acumula filas con cadencia lógica de 500 ms y las persiste en el archivo \texttt{CSV} de la hora vigente mediante volcados en lote a la tarjeta. \texttt{TaskBLE} lee el registro más reciente, formatea tramas \texttt{JSON} cada 500 ms y las envía por USART3 hacia el HC-10, de modo que el contenido visible por Bluetooth coincida con el último registro del flujo de registro local. El semáforo \texttt{semNMEA} sincroniza la llegada de tramas completas recibidas por DMA. El mutex \texttt{mutexSD} coordina el acceso al bus SPI cuando \texttt{TaskSDLog} solicita el recurso. La tabla~\ref{tab:colas-rtos} resume las estructuras compartidas y las primitivas de sincronización citadas, con el tipo de cada una y el papel que cumplen en el intercambio entre tareas.
 
 \begin{table}[H]
 	\centering
+	\captionsetup{skip=2pt}
 	\caption[Tareas del RTOS]{Tareas del planificador de FreeRTOS.}
-	\setlength{\tabcolsep}{5pt}
-	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\centering\arraybackslash}p{1.4cm}>{\centering\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}X@{}}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{0.92}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}X@{}}
 		\toprule
 		\textbf{Tarea} & \textbf{Prioridad} & \textbf{Stack (bytes)} & \textbf{Función} \\
 		\midrule
@@ -158,26 +159,31 @@ El kernel de FreeRTOS se configuró con un tick de 1 ms (\texttt{configTICK\_RAT
 	\end{tabularx}
 	\label{tab:tareas-rtos}
 \end{table}
-
+\vspace{-6pt}
 \begin{table}[H]
 	\centering
+	\captionsetup{skip=2pt}
 	\caption[Datos compartidos y sincronización]{Estructuras de datos compartidas y primitivas de sincronización.}
-	\setlength{\tabcolsep}{5pt}
-	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+	\footnotesize
+	\setlength{\tabcolsep}{4pt}
+	\renewcommand{\arraystretch}{0.92}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X@{}}
 		\toprule
 		\textbf{Primitiva} & \textbf{Tipo} & \textbf{Uso} \\
 		\midrule
 	\texttt{TelemetryRecord} & Estructura de datos & Campos comunes al \texttt{CSV} y al \texttt{JSON} \\
-	\texttt{liveTelemetry} & Instancia (SRAM compartida) & Telemetría en edición, actualizada por \texttt{TaskGPS} y \texttt{TaskIMU} bajo \texttt{mutexTelemetry} \\
-	\texttt{bufTelemetry} & Buffer circular (SRAM) & Historial de \texttt{TelemetryRecord} publicados \\
-		\texttt{semNMEA} & Semáforo binario & Señala disponibilidad de una sentencia NMEA completa en el buffer circular para que \texttt{TaskGPS} procese \\
-		\texttt{semTelemetry} & Semáforo contador & Indica a \texttt{TaskSDLog} que \texttt{bufTelemetry} contiene registros aún no grabados en la SD \\
-		\texttt{mutexTelemetry} & Mutex & Protege lecturas y escrituras de las estructuras de datos compartidas (\texttt{TaskIMU}, \texttt{TaskGPS}, \texttt{TaskSDLog} y \texttt{TaskBLE}) \\
-		\texttt{mutexSD} & Mutex & Serializa el acceso exclusivo al bus SPI2 y a \texttt{FatFs} para evitar corrupción del archivo \texttt{CSV} \\
+	\texttt{liveTelemetry} & Instancia en SRAM & Telemetría en edición bajo \texttt{mutexTelemetry} \\
+	\texttt{bufTelemetry} & Buffer circular & Historial de registros publicados \\
+		\texttt{semNMEA} & Semáforo binario & NMEA completa disponible para \texttt{TaskGPS} \\
+		\texttt{semTelemetry} & Semáforo contador & Registros pendientes de grabar en la SD \\
+		\texttt{mutexTelemetry} & Mutex & Acceso a estructuras compartidas de telemetría \\
+		\texttt{mutexSD} & Mutex & Acceso exclusivo a SPI2 y \texttt{FatFs} \\
 		\bottomrule
 	\end{tabularx}
 	\label{tab:colas-rtos}
 \end{table}
+
+El kernel de FreeRTOS se configuró con un tick de 1 ms (\texttt{configTICK\_RATE\_HZ} igual a 1.000) y cinco niveles de prioridad (\texttt{configMAX\_PRIORITIES} igual a 5). El esquema de gestión de memoria empleado fue heap\_4, que permite asignación y liberación dinámica con fusión de bloques adyacentes. El tamaño total del heap se fijó en 16 KiB (\texttt{configTOTAL\_HEAP\_SIZE}), suficiente para las pilas de las tareas, los objetos de sincronización del kernel y las estructuras del planificador dentro de los 128 KiB de SRAM disponibles.
 
 \subsection{Detección de maniobras}
 \label{sec:maneuver-detect}
