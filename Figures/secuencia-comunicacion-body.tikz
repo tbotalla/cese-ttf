@@ -1,4 +1,4 @@
-% Figura 3.9 — secuencia firmware / HC-10 / PWA
+% Figura 3.9: secuencia firmware / HC-10 / PWA
 \begin{tikzpicture}[
   font=\sffamily,
   line cap=round,

@@ -123,3 +123,5 @@ El bus I2C \citep{nxp_um10204} organiza el intercambio en torno a un maestro y u
 \subsection{Bus SPI}
 
 El bus SPI \citep{circuitbasics_spi} opera en modo maestro-esclavo con señales dedicadas de reloj, datos de ida y vuelta y una línea de selección por cada esclavo. La sincronización la marca el reloj generado por el maestro, lo que permite alcanzar mayores velocidades de transferencia que en I2C. Un mismo bus puede alimentar varios esclavos si cada uno dispone de su señal de \textit{chip select} y solo un integrado permanece activo por intervalo de intercambio.
+
+Con la plataforma, los componentes externos, el RTOS y los protocolos serie presentados, el capítulo~\ref{Chapter3} desarrolla la arquitectura concreta del prototipo, la asignación de buses en hardware y la organización del firmware y de la aplicación móvil.

@@ -1,4 +1,4 @@
-% Figura 3.8 — flujo del firmware (ejemplo IMU)
+% Figura 3.8: flujo del firmware (ejemplo IMU)
 \begin{tikzpicture}[
   font=\sffamily,
   line cap=round,
@@ -19,30 +19,32 @@
   \node[flowBlock, below=1.05cm of hw] (hal) {Capa HAL, I2C1};
   \node[flowBlock, below=1.05cm of hal] (drv) {Controlador lsm6dso};
   \node[flowBlock, below=\gapRtos of drv] (ao) {Tarea IMU\\(objeto activo)};
-  \node[flowBlock, below=1.05cm of ao] (q) {Cola de mensajes};
-  \node[flowBlock, below=1.05cm of q] (te) {Estructuras de telemetría};
-  \node[flowBlock, below=1.05cm of te] (out) {Registro CSV y\\enlace Bluetooth};
+  \node[flowBlock, below=1.05cm of ao] (store) {Datos compartidos\\de telemetría};
+  \node[flowBlock, below left=1.05cm and 0.2cm of store] (outsd) {Registro CSV\\(TaskSDLog)};
+  \node[flowBlock, below right=1.05cm and 0.2cm of store] (outble) {Enlace Bluetooth\\(TaskBLE)};
 
   \begin{scope}[on background layer]
     \node[
       mempanel,
       fill={rgb,255:red,220;green,240;blue,248},
-      fit=(ao)(q),
+      fit=(ao)(store)(outsd)(outble),
       inner xsep=14pt,
       inner ysep=16pt
     ] (rtospanel) {};
   \end{scope}
 
-  \node[mempaneltitle] at ($(rtospanel.north)!0.42!(ao.north)$) {FreeRTOS};
+  \node[mempaneltitle] at ($(rtospanel.north)!0.38!(ao.north)$) {FreeRTOS};
 
   \draw[memarr] ([yshift=-\arrPad]hw.south) -- ([yshift=\arrPad]hal.north);
   \draw[memarr] ([yshift=-\arrPad]hal.south) -- ([yshift=\arrPad]drv.north);
   \draw[memarr] ([yshift=-\arrPad]drv.south) -- ([yshift=\arrPad]rtospanel.north);
-  \draw[memarr] ([yshift=-\arrPad]ao.south) -- ([yshift=\arrPad]q.north);
-  \draw[memarr] ([yshift=-\arrPad]q.south) -- ([yshift=\arrPad]te.north);
-  \draw[memarr] ([yshift=-\arrPad]te.south) -- ([yshift=\arrPad]out.north);
+  \draw[memarr] ([yshift=-\arrPad]ao.south) -- ([yshift=\arrPad]store.north);
+  \coordinate (telemFork) at ([yshift=-0.42cm]store.south);
+  \draw[memarr] ([yshift=-\arrPad]store.south) -- (telemFork);
+  \draw[memarr] (telemFork) -| ([yshift=\arrPad]outsd.north);
+  \draw[memarr] (telemFork) -| ([yshift=\arrPad]outble.north);
 
   \path[use as bounding box]
-    ([xshift=-2.1cm]hw.west |- hw.north) rectangle
-    ([xshift=2.1cm]hw.east |- out.south);
+    ($(rtospanel.south west)+(-0.22, -0.22)$) rectangle
+    ($(rtospanel.north east)+(0.22, 0.28)$);
 \end{tikzpicture}

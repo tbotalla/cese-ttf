@@ -1,4 +1,4 @@
-% Figura 3.3 — capas de software
+% Figura 3.3: organización del firmware por capas y ruta de telemetría hasta el teléfono
 \begin{tikzpicture}[
   font=\sffamily,
   line cap=round,

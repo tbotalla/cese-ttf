@@ -1,4 +1,4 @@
-% Figura 3.2 — interconexión MCU / periféricos (layout columnas Sensores | MCU | Salida)
+% Figura 3.2: interconexión MCU / periféricos (layout columnas Sensores | MCU | Salida)
 \begin{tikzpicture}[
   font=\sffamily,
   line cap=round,
