@@ -95,7 +95,7 @@ Sobre el RTOS y el hardware se apoyan las siguientes piezas de soporte:
 	\item CMSIS y HAL de STM32, generados desde STM32CubeMX a partir del paquete de firmware STM32Cube para la familia F4, para abstraer GPIO, temporizadores, DMA y periféricos serie.
 	\item FreeRTOS, con APIs de tareas, colas, semáforos y temporizadores de software.
 	\item FatFs \citep{chan_fatfs}, middleware de sistema de archivos para memorias con formato FAT32.
-	\item En el host, Ceedling \citep{ceedling} y Unity \citep{unity} para pruebas unitarias de firmware, sin formar parte del binario embarcado.
+	\item En el host, Ceedling \citep{ceedling}, Unity \citep{unity} y CMock \citep{cmock} para pruebas unitarias de firmware, sin formar parte del binario embarcado.
 \end{itemize}
 
 La capa HAL expone rutinas de configuración y tipos comunes para UART, I2C y SPI. CMSIS define vectores de interrupción y características del núcleo Cortex-M. FatFs proporciona funciones de alto nivel para crear, abrir y escribir archivos sobre una partición FAT.
