@@ -75,21 +75,21 @@ La primera hoja documenta los conectores Morpho de la placa NUCLEO-F446RE y las 
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.66\textwidth]{Figures/esquematico1.png}
+	\includegraphics[width=0.70\textwidth]{Figures/esquematico1.png}
 	\caption[Esquema eléctrico - Hoja 1]{Esquema eléctrico del prototipo de telemetría - Hoja 1.}
 	\label{fig:cap3-esquema-1}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.66\textwidth]{Figures/esquematico2.png}
+	\includegraphics[width=0.70\textwidth]{Figures/esquematico2.png}
 	\caption[Esquema eléctrico - Hoja 2]{Esquema eléctrico del prototipo de telemetría - Hoja 2.}
 	\label{fig:cap3-esquema-2}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.66\textwidth]{Figures/esquematico3.png}
+	\includegraphics[width=0.70\textwidth]{Figures/esquematico3.png}
 	\caption[Esquema eléctrico - Hoja 3]{Esquema eléctrico del prototipo de telemetría - Hoja 3.}
 	\label{fig:cap3-esquema-3}
 \end{figure}
@@ -274,13 +274,9 @@ El receptor NEO-M8N emite sentencias NMEA 0183 por USART1 a 9.600 baudios. El fi
 Cada sentencia NMEA comienza con el carácter \texttt{\$}, seguido del identificador de protocolo y del tipo de sentencia, luego los campos separados por comas y termina con un asterisco seguido de un checksum de dos dígitos hexadecimales y los caracteres de fin de línea. El código~\ref{cod:nmea-gga} muestra un ejemplo de sentencia GGA:
 
 \begin{lstlisting}[
+	style=json,
 	caption={Ejemplo de sentencia GGA en NMEA 0183.},
-	label={cod:nmea-gga},
-	basicstyle=\ttfamily\small,
-	breaklines=true,
-	columns=flexible,
-	keepspaces=true,
-	frame=none
+	label={cod:nmea-gga}
 ]
 $GPGGA,083045,3435.477,S,05825.468,W,2,07,1.2,28.8,M,21.3,M,,*5E
 \end{lstlisting}
@@ -332,16 +328,14 @@ La tarea \texttt{TaskSDLog} almacena las muestras de telemetría en archivos \te
 
 La primera fila del archivo declara los nombres de las columnas. Cada fila posterior es una muestra de 500 ms con los mismos campos que el \texttt{JSON} del enlace serie: marca temporal \texttt{t}, magnitudes inerciales, datos GNSS, rumbo y estado de maniobra (\texttt{evt\_code}, \texttt{evt\_state}). A 2 Hz pueden coexistir dos filas con el mismo \texttt{t} dentro del mismo segundo UTC. El código~\ref{cod:csv-telem} muestra el encabezado y tres muestras consecutivas:
 
-\begin{lstlisting}[
-	style=csvtelemetria,
-	caption={Encabezado y muestras consecutivas de un archivo de telemetría \texttt{CSV}.},
-	label={cod:csv-telem}
-]
-t,ax,ay,az,gx,gy,gz,temp,fix,lat,lon,alt,spd,sats,cog,evt_code,evt_state
-2024-06-15 08:30:45Z,-2,244,948,15,-8,-2,2964,2,-34591287,-58424468,2880,630,7,12450,0,0
-2024-06-15 08:30:45Z,-3,245,947,14,-7,-3,2965,2,-34591287,-58424468,2880,631,7,12451,3,2
-2024-06-15 08:30:45Z,-2,243,949,16,-9,-2,2963,2,-34591287,-58424468,2881,632,7,12450,3,3
-\end{lstlisting}
+\begin{csvcodelisting}
+t,ax,ay,az,gx,gy,gz,temp,fix,lat,lon,alt,spd,sats,cog,evt\_code,evt\_state \\
+2024-06-15 08:30:45Z,-2,244,948,15,-8,-2,2964,2,-34591287,-58424468,2880,630,7,12450,0,0 \\
+2024-06-15 08:30:45Z,-3,245,947,14,-7,-3,2965,2,-34591287,-58424468,2880,631,7,12451,3,2 \\
+2024-06-15 08:30:45Z,-2,243,949,16,-9,-2,2963,2,-34591287,-58424468,2881,632,7,12450,3,3 \\
+\end{csvcodelisting}
+\captionof{lstlisting}{Encabezado y muestras consecutivas de un archivo de telemetría \texttt{CSV}.}
+\label{cod:csv-telem}
 
 El nombre del archivo sigue el patrón \texttt{telem\_YYYYMMDD\_HH.csv}, a partir de la hora contenida en \texttt{t}. Si aún no hay calendario, se emplea una convención de respaldo ligada al arranque. Al cambiar la hora UTC, \texttt{TaskSDLog} cierra el fichero vigente y abre el de la nueva hora. Mientras permanece la misma hora, las muestras se acumulan en un buffer intermedio en SRAM y se vuelcan en lotes de hasta 20 registros. Cada volcado solicita el mutex \texttt{mutexSD}, escribe el bloque mediante \texttt{FatFs} y libera el mutex. Si la escritura falla por tarjeta llena, error de \texttt{FatFs} o ausencia de tarjeta, el firmware descarta el lote y registra el evento en el canal de depuración sin interrumpir la adquisición ni el enlace Bluetooth. La estrategia de buffering reduce la frecuencia de acceso al bus SPI y permite que \texttt{TaskIMU} y \texttt{TaskGPS} ejecuten sin demoras prolongadas por operaciones de entrada-salida.
 

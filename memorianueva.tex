@@ -49,19 +49,26 @@
 }
 
 \lstdefinestyle{csvtelemetria}{
-    basicstyle=\ttfamily\scriptsize,
+    basicstyle=\ttfamily\small,
     numbers=none,
     frame=none,
-    breaklines=true,
-    breakatwhitespace=false,
-    breakindent=0pt,
-    breakautoindent=false,
-    columns=fullflexible,
+    breaklines=false,
+    breakatwhitespace=true,
+    columns=flexible,
     keepspaces=true,
     showstringspaces=false,
-    linewidth=\linewidth,
     xleftmargin=0pt,
     xrightmargin=0pt
+}
+
+% CSV en una línea: Courier \small como JSON, escala uniforme hasta \linewidth.
+\newsavebox{\MemoriaCsvListingBox}
+\newenvironment{csvcodelisting}{%
+    \begin{lrbox}{\MemoriaCsvListingBox}%
+    \ttfamily\small\begin{tabular}{@{}l@{}}%
+}{%
+    \end{tabular}\end{lrbox}%
+    \par\centering\resizebox{\linewidth}{!}{\usebox{\MemoriaCsvListingBox}}\par%
 }
 
 % Redefinición de caracteres problemáticos en marcadores
