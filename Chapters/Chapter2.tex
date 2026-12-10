@@ -24,7 +24,7 @@ La elección de esta familia se fundamentó en la disponibilidad de varios buses
 
 \subsection{Herramientas de desarrollo y depuración}
 
-La plataforma se complementa con el ecosistema STM32Cube de STMicroelectronics. STM32CubeMX es la utilidad gráfica para definir pines, relojes e instancias de periféricos en el microcontrolador. STM32CubeIDE \citep{st_stm32cubeide} agrupa el editor de código, el depurador y el compilador cruzado GNU para ARM (\texttt{arm-none-eabi-gcc}). Ambas herramientas permiten generar y mantener proyectos basados en la capa HAL.
+La plataforma se complementa con el ecosistema STM32Cube de STMicroelectronics. STM32CubeMX es la utilidad gráfica para definir pines, relojes e instancias de periféricos en el microcontrolador. STM32CubeIDE \citep{st_stm32cubeide} agrupa el editor de código, el depurador y el compilador cruzado GNU para ARM (\texttt{arm-none-eabi-\allowbreak gcc}). Ambas herramientas permiten generar y mantener proyectos basados en la capa HAL.
 
 %----------------------------------------------------------------------------------------
 \section{Componentes y módulos externos}
@@ -95,7 +95,7 @@ Sobre el RTOS y el hardware se apoyan las siguientes piezas de soporte:
 \begin{itemize}
 	\item CMSIS y HAL de STM32, generados desde STM32CubeMX a partir del paquete de firmware STM32Cube para la familia F4, para abstraer GPIO, temporizadores, DMA y periféricos serie.
 	\item FreeRTOS, con APIs de tareas, colas, semáforos y temporizadores de software.
-	\item FatFs, middleware de sistema de archivos para memorias con formato FAT32.
+	\item FatFs, middleware de sistema de archivos para memorias FAT32.
 	\item En el host, Ceedling \citep{ceedling}, Unity \citep{unity} y CMock \citep{cmock} para pruebas unitarias de firmware, sin formar parte del binario embarcado.
 \end{itemize}
 

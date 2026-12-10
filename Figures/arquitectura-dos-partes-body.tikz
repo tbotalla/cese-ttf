@@ -34,8 +34,6 @@
   \def\Xin{2.05}
   \def\Xout{6.95}
 
-  \path[use as bounding box] (-1.15, -2.05) rectangle (18.55, 2.4);
-
   \node[block] (gnss)  at (0, \Ytop) {GNSS NEO-M8N};
   \node[block] (imu)   at (0, \Ybot) {IMU LSM6DSO};
   \node[block] (mcu)   at (4.75, 0) {STM32F446RE\\(firmware)};

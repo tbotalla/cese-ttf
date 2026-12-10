@@ -14,7 +14,7 @@ El prototipo comprende un dispositivo embebido en la motocicleta y una aplicaci�
 
 \begin{figure}[H]
 	\centering
-	\resizebox{0.92\textwidth}{!}{%
+	\resizebox{0.98\textwidth}{!}{%
 		\input{Figures/arquitectura-dos-partes-body.tikz}%
 	}
 	\vspace{3mm}
@@ -26,7 +26,7 @@ El dispositivo embebido adquiere datos inerciales y de posicionamiento, registra
 
 \subsection{Interconexión de módulos}
 
-En el lado embebido, los bloques cableados al microcontrolador se describen a continuación y se resumen en la figura~\ref{fig:interconexion-buses-cap3}. En el prototipo el procesamiento se concentró en el STM32F446RE de la placa NUCLEO-F446RE. A ese integrado se cablearon el receptor GNSS NEO-M8N, la unidad inercial LSM6DSO, el módulo de enlace Bluetooth HC-10 y el slot de la tarjeta microSD, en correspondencia con los bloques del diagrama de dos partes.
+En el lado embebido, los bloques cableados al microcontrolador se describen a continuación y se resumen en la figura~\ref{fig:interconexion-buses-cap3}. En el prototipo, el procesamiento se concentró en el STM32F446RE de la placa NUCLEO-F446RE. A ese integrado se cablearon el receptor GNSS NEO-M8N, la unidad inercial LSM6DSO, el módulo de enlace Bluetooth HC-10 y el slot de la tarjeta microSD, en correspondencia con los bloques del diagrama de dos partes.
 
 Cada módulo se enlaza mediante la interfaz indicada en el diagrama: NEO-M8N por USART1, LSM6DSO por I2C1, HC-10 por USART3 y microSD por SPI2. El cableado físico y la parametrización de instancias y velocidades se documentan en las secciones~\ref{sec:diseno-hardware} y~\ref{sec:comunicaciones-implementacion}. La telemetría hacia el teléfono circula por USART3 mediante el módulo HC-10, como muestra la figura~\ref{fig:interconexion-buses-cap3}.
 
@@ -65,29 +65,31 @@ A continuación se resume el uso de la memoria interna del integrado, donde resi
 \section{Diseño del hardware}
 \label{sec:diseno-hardware}
 
-Tras la vista lógica de la sección~\ref{sec:arquitectura-sistema}, esta sección presenta el diseño eléctrico y el circuito impreso del prototipo. El esquemático y el diseño del PCB se elaboraron con KiCad \citep{kicad}, herramienta de código abierto para captura esquemática y diseño de circuitos impresos. El diagrama eléctrico se expone en el apartado siguiente y la placa que integra conectores, alimentación y rutas hacia los periféricos en el posterior.
+Tras la vista lógica de la sección~\ref{sec:arquitectura-sistema}, esta sección presenta el diseño eléctrico y el circuito impreso del prototipo. El esquemático y el diseño del PCB se elaboraron con KiCad \citep{kicad}, herramienta de código abierto para captura esquemática y diseño de circuitos impresos. El diagrama eléctrico y la placa que integra conectores, alimentación y rutas hacia los periféricos se exponen en las subsecciones posteriores.
 
 \subsection{Esquema eléctrico}
 
-El esquema reunió el microcontrolador, la alimentación, los conectores hacia GNSS, la unidad inercial, la tarjeta microSD y el módulo de enlace Bluetooth, con la asignación lógica de buses que resume la figura~\ref{fig:interconexion-buses-cap3}. Las figuras~\ref{fig:cap3-esquema-1}, ~\ref{fig:cap3-esquema-2} y~\ref{fig:cap3-esquema-3} muestran el diagrama eléctrico del prototipo en tres hojas.
+El esquema reunió el microcontrolador, la alimentación, los conectores hacia el receptor GNSS, la unidad inercial, la tarjeta microSD y el módulo de enlace Bluetooth, con la asignación lógica de buses que resume la figura~\ref{fig:interconexion-buses-cap3}. Las figuras~\ref{fig:cap3-esquema-1}, \ref{fig:cap3-esquema-2} y~\ref{fig:cap3-esquema-3} muestran el diagrama eléctrico del prototipo en tres hojas.
+
+La primera hoja documenta los conectores Morpho de la placa NUCLEO-F446RE y las señales que salen hacia los módulos. La segunda hoja agrupa los conectores del receptor GNSS, del módulo Bluetooth, de la unidad inercial y de la tarjeta microSD, con el bus y la alimentación de cada uno. La tercera hoja muestra la entrada de alimentación de 5 V.
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.72\textwidth]{Figures/esquematico1.png}
+	\includegraphics[width=0.66\textwidth]{Figures/esquematico1.png}
 	\caption[Esquema eléctrico - Hoja 1]{Esquema eléctrico del prototipo de telemetría - Hoja 1.}
 	\label{fig:cap3-esquema-1}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.72\textwidth]{Figures/esquematico2.png}
+	\includegraphics[width=0.66\textwidth]{Figures/esquematico2.png}
 	\caption[Esquema eléctrico - Hoja 2]{Esquema eléctrico del prototipo de telemetría - Hoja 2.}
 	\label{fig:cap3-esquema-2}
 \end{figure}
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.72\textwidth]{Figures/esquematico3.png}
+	\includegraphics[width=0.66\textwidth]{Figures/esquematico3.png}
 	\caption[Esquema eléctrico - Hoja 3]{Esquema eléctrico del prototipo de telemetría - Hoja 3.}
 	\label{fig:cap3-esquema-3}
 \end{figure}
@@ -137,7 +139,7 @@ El planificador del sistema operativo es preemptivo, es decir que una tarea de m
 
 El módulo \texttt{telemetry} define el tipo \texttt{TelemetryRecord} con todos los campos del registro \texttt{CSV} y de la trama \texttt{JSON} (inerciales, posicionamiento, detección de maniobras, y marca temporal interna). La instancia \texttt{liveTelemetry} materializa ese tipo en SRAM como registro en edición. Un buffer circular \texttt{bufTelemetry} conserva hasta ocho copias ya publicadas. \texttt{TaskSDLog} avanza el puntero de lectura. Cada publicación en el buffer activa el semáforo \texttt{semTelemetry} cuando hay un registro pendiente de grabar en la microSD.
 
-El acceso a \texttt{liveTelemetry} y a \texttt{bufTelemetry} se canaliza mediante las rutinas del módulo \texttt{telemetry}, que toman el mutex \texttt{mutexTelemetry} antes de leer o modificar campos. \texttt{TaskGPS} escribe en \texttt{liveTelemetry} los datos de posicionamiento cuando valida una sentencia NMEA. \texttt{TaskIMU}, cada 500 ms, completa los campos inerciales, ejecuta \texttt{maneuver\_detect} y archiva una copia íntegra en \texttt{bufTelemetry}. \texttt{TaskSDLog} solo extrae registros del historial en \texttt{bufTelemetry} y no altera \texttt{liveTelemetry}. \texttt{TaskBLE} consulta el último registro publicado en \texttt{bufTelemetry} para formatear el \texttt{JSON}. Las secciones críticas se mantienen breves para limitar el tiempo de espera de las tareas de mayor prioridad. \texttt{TaskSDLog} drena \texttt{bufTelemetry} cuando \texttt{semTelemetry} indica registros pendientes, acumula filas con cadencia lógica de 500 ms y las persiste en el archivo \texttt{CSV} de la hora vigente mediante volcados en lote a la tarjeta. \texttt{TaskBLE} lee el registro más reciente, formatea tramas \texttt{JSON} cada 500 ms y las envía por USART3 hacia el HC-10, de modo que el contenido visible por Bluetooth coincida con el último registro del flujo de registro local. El semáforo \texttt{semNMEA} sincroniza la llegada de tramas completas recibidas por DMA. El mutex \texttt{mutexSD} coordina el acceso al bus SPI cuando \texttt{TaskSDLog} solicita el recurso. La tabla~\ref{tab:colas-rtos} resume las estructuras compartidas y las primitivas de sincronización citadas, con el tipo de cada una y el papel que cumplen en el intercambio entre tareas.
+El acceso a \texttt{liveTelemetry} y a \texttt{bufTelemetry} se canaliza mediante las rutinas del módulo \texttt{telemetry}, que toman el mutex \texttt{mutexTelemetry} antes de leer o modificar campos. \texttt{TaskGPS} escribe en \texttt{liveTelemetry} los datos de posicionamiento cuando valida una sentencia NMEA. \texttt{TaskIMU}, cada 500 ms, completa los campos inerciales, ejecuta \texttt{maneuver\_detect} y archiva una copia íntegra en \texttt{bufTelemetry}. \texttt{TaskSDLog} solo extrae registros del historial en \texttt{buf\_\allowbreak Telemetry} y no altera \texttt{liveTelemetry}. \texttt{TaskBLE} consulta el último registro publicado en \texttt{bufTelemetry} para formatear el \texttt{JSON}. Las secciones críticas se mantienen breves para limitar el tiempo de espera de las tareas de mayor prioridad. \texttt{TaskSDLog} drena \texttt{bufTelemetry} cuando \texttt{semTelemetry} indica registros pendientes, acumula filas con cadencia lógica de 500 ms y las persiste en el archivo \texttt{CSV} de la hora vigente mediante volcados en lote a la tarjeta. \texttt{TaskBLE} lee el registro más reciente, formatea tramas \texttt{JSON} cada 500 ms y las envía por USART3 hacia el HC-10, de modo que el contenido visible por Bluetooth coincida con el último registro del flujo de registro local. El semáforo \texttt{semNMEA} sincroniza la llegada de tramas completas recibidas por DMA. El mutex \texttt{mutexSD} coordina el acceso al bus SPI cuando \texttt{TaskSDLog} solicita el recurso.
 
 \begin{table}[H]
 	\centering
@@ -159,7 +161,9 @@ El acceso a \texttt{liveTelemetry} y a \texttt{bufTelemetry} se canaliza mediant
 	\end{tabularx}
 	\label{tab:tareas-rtos}
 \end{table}
-\vspace{-6pt}
+
+La tabla~\ref{tab:colas-rtos} resume las estructuras compartidas y las primitivas de sincronización citadas, con el tipo de cada una y el papel que cumplen en el intercambio entre tareas.
+
 \begin{table}[H]
 	\centering
 	\captionsetup{skip=2pt}
@@ -188,9 +192,9 @@ El kernel de FreeRTOS se configuró con un tick de 1 ms (\texttt{configTICK\_RAT
 \subsection{Detección de maniobras}
 \label{sec:maneuver-detect}
 
-El objetivo de identificar maniobras de conducción relevantes se aborda en el firmware mediante el módulo \texttt{maneuver\_detect}. Ese módulo consume los campos inerciales y no accede a los periféricos por su cuenta. La evaluación corre en el mismo ciclo de 500 ms de \texttt{TaskIMU}, sin una tarea adicional del sistema operativo. En cada publicación hacia \texttt{bufTelemetry}, el \texttt{CSV} y el \texttt{JSON}, el registro incluye el código de maniobra (\texttt{evt\_code}) y la fase vigente de la máquina de estados (\texttt{evt\_state}).
+El objetivo de identificar maniobras de conducción relevantes se aborda en el firmware mediante el módulo \texttt{maneuver\_detect}. Ese módulo consume datos inerciales y no accede a los periféricos por su cuenta. La evaluación corre en el mismo ciclo de 500 ms de \texttt{TaskIMU}, sin una tarea adicional del sistema operativo. En cada publicación hacia \texttt{bufTelemetry}, el \texttt{CSV} y el \texttt{JSON}, el registro incluye el código de maniobra (\texttt{evt\_code}) y la fase vigente de la máquina de estados (\texttt{evt\_state}).
 
-El módulo implementa una máquina de estados simple con cuatro fases: reposo, candidato, maniobra confirmada y recuperación. En reposo se monitorean las magnitudes de la IMU frente a umbrales configurables en tiempo de compilación. Si la señal supera un umbral durante el criterio de persistencia, pasa a candidato. Tras confirmar la condición sin ambigüedad, registra un código de maniobra y entra en maniobra confirmada. El estado de recuperación evita redeclarar la misma maniobra en muestras consecutivas hasta que la señal vuelva a un rango estable.
+El módulo implementa una máquina de estados simple con cuatro fases: \mbox{\texttt{reposo}}, \mbox{\texttt{candidato}}, \texttt{maniobra confirmada} y \mbox{\texttt{recuperación}}. En \mbox{\texttt{reposo}} se monitorean las magnitudes de la IMU frente a umbrales configurables en tiempo de compilación. Si la señal supera un umbral durante el criterio de persistencia, pasa a \mbox{\texttt{candidato}}. Tras confirmar la condición sin ambigüedad, registra un código de maniobra y entra en \texttt{maniobra confirmada}. El estado de \mbox{\texttt{recuperación}} evita redeclarar la misma maniobra en muestras consecutivas hasta que la señal vuelva a un rango estable.
 
 El \texttt{TelemetryRecord} incorpora los campos \texttt{evt\_code} y \texttt{evt\_state} con el resultado de cada evaluación. \texttt{evt\_state} refleja la fase vigente de la máquina de estados en el instante del muestreo. \texttt{evt\_code} indica el tipo de maniobra asociado al período cuando corresponde, o cero si no hay maniobra clasificada. La tabla~\ref{tab:event-codes} resume los códigos previstos en el protocolo.
 
@@ -274,10 +278,9 @@ Cada sentencia NMEA comienza con el carácter \texttt{\$}, seguido del identific
 	label={cod:nmea-gga},
 	basicstyle=\ttfamily\small,
 	breaklines=true,
-	breakatwhitespace=false,
-	frame=single,
-	xleftmargin=10pt,
-	xrightmargin=10pt
+	columns=flexible,
+	keepspaces=true,
+	frame=none
 ]
 $GPGGA,083045,3435.477,S,05825.468,W,2,07,1.2,28.8,M,21.3,M,,*5E
 \end{lstlisting}
@@ -291,7 +294,7 @@ El firmware valida el checksum de cada sentencia antes de procesar los campos. L
 
 En USART3 el módulo HC-10 funciona como túnel serie hacia el teléfono. El microcontrolador envía octetos por UART y el módulo los reexpone por BLE para que el navegador móvil los reciba.
 
-La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON} a partir del mismo \texttt{TelemetryRecord} de 500 ms que alimenta el \texttt{CSV}. Cada ciclo emite una trama con magnitudes inerciales, de posicionamiento y el resultado de \texttt{maneuver\_detect}. No se definió un protocolo binario propietario sobre el UART.
+La tarea \texttt{TaskBLE} publica la telemetría en formato \texttt{JSON} a partir del mismo \texttt{TelemetryRecord} de 500 ms que alimenta el \texttt{CSV}. Cada ciclo emite una trama con magnitudes inerciales, de posicionamiento y el resultado de \texttt{maneuver\_\allowbreak detect}. No se definió un protocolo binario propietario sobre el UART.
 
 La trama es un objeto con marca temporal \texttt{t} en la raíz y tres objetos anidados: \texttt{imu} (magnitudes inerciales y temperatura), \texttt{gps} (fijación y navegación) y \texttt{events} (código y estado de maniobra). Los valores numéricos se publican como enteros escalados, con la misma semántica que el registro \texttt{CSV} en la microSD. El código~\ref{cod:json-telemetria} muestra un ejemplo representativo:
 

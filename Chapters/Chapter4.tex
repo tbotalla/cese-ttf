@@ -24,10 +24,10 @@ La estrategia de ensayo se estructuró en cuatro niveles de prueba, cada uno con
 Los niveles de prueba aplicados se describen a continuación:
 
 \begin{itemize}
-	\item \textbf{Pruebas unitarias:} verificación de funciones individuales en cada archivo fuente del firmware, aislando dependencias mediante \textit{mocks} y \textit{stubs}. Se enfocaron en la lógica de controladores de sensores, procesamiento de telemetría y detección de maniobras.
-	\item \textbf{Pruebas de módulo:} validación del conjunto de archivos que conforman cada módulo funcional, incluyendo el acoplamiento entre componentes dentro del mismo módulo.
-	\item \textbf{Pruebas de sistema:} verificación del comportamiento de punta a punta, desde la adquisición de sensores hasta la visualización en la PWA, con el hardware y firmware ejecutándose sobre la placa de pruebas.
-	\item \textbf{Pruebas de campo:} validación del sistema operando en el vehículo bajo condiciones reales de conducción, vibraciones, variaciones de temperatura y cobertura GNSS.
+	\item Pruebas unitarias: verificación de funciones individuales en cada archivo fuente del firmware, aislando dependencias mediante \textit{mocks} y \textit{stubs}. Se enfocaron en la lógica de controladores de sensores, procesamiento de telemetría y detección de maniobras.
+	\item Pruebas de módulo: validación del conjunto de archivos que conforman cada módulo funcional, incluyendo el acoplamiento entre componentes dentro del mismo módulo.
+	\item Pruebas de sistema: verificación del comportamiento de punta a punta, desde la adquisición de sensores hasta la visualización en la PWA, con el hardware y firmware ejecutándose sobre la placa de pruebas.
+	\item Pruebas de campo: validación del sistema operando en el vehículo bajo condiciones reales de conducción, vibraciones, variaciones de temperatura y cobertura GNSS.
 \end{itemize}
 
 \subsection{Técnicas de diseño de casos de prueba}
@@ -35,8 +35,8 @@ Los niveles de prueba aplicados se describen a continuación:
 Se emplearon dos técnicas principales para la generación de casos de prueba:
 
 \begin{itemize}
-	\item \textbf{CFT} (del inglés \textit{Control Flow Test}): aplicada en las pruebas unitarias y de módulo para ensayar todos los caminos funcionales identificados en los controladores de sensores y servicios de telemetría.
-	\item \textbf{STT} (del inglés \textit{State Transition Testing}): aplicada al módulo de detección de maniobras, que implementa una máquina de estados con cuatro estados (reposo, candidato, maniobra confirmada y recuperación). Los casos de prueba verificaron transiciones legales, acciones ante eventos de entrada y el rechazo de transiciones inválidas.
+	\item CFT (del inglés \textit{Control Flow Test}): aplicada en las pruebas unitarias y de módulo para ensayar todos los caminos funcionales identificados en los controladores de sensores y servicios de telemetría.
+	\item STT (del inglés \textit{State Transition Testing}): aplicada al módulo de detección de maniobras, que implementa una máquina de estados con cuatro estados (\mbox{\texttt{reposo}}, \mbox{\texttt{candidato}}, \texttt{maniobra confirmada} y \mbox{\texttt{recuperación}}). Los casos de prueba verificaron transiciones legales, acciones ante eventos de entrada y el rechazo de transiciones inválidas.
 \end{itemize}
 
 Ambas técnicas ofrecen un enfoque estructurado para diseñar casos de prueba sobre una función, un módulo o un comportamiento con estados. Obligan a explicitar caminos, transiciones y condiciones de error antes de automatizar los tests, lo que reduce el riesgo de omitir ramas relevantes del código durante la verificación.
@@ -50,10 +50,10 @@ Se emplearon diversas herramientas para instrumentar los ensayos. En la placa de
 Los criterios de aceptación se expresaron en términos de cumplimiento de requisitos en cada nivel:
 
 \begin{itemize}
-	\item \textbf{Pruebas unitarias y de módulo:} cobertura de caminos funcionales identificados, validación de valores límite, manejo correcto de condiciones de error y coherencia de formatos de salida.
-	\item \textbf{Pruebas de hardware:} respuesta de cada periférico en el bus asignado, niveles de alimentación dentro de rango, e integridad de señales en buses de comunicación.
-	\item \textbf{Pruebas de sistema:} cadencia de telemetría a 2 Hz, coherencia de datos entre memoria compartida, archivos \texttt{CSV} y tramas \texttt{JSON}, detección de maniobras según umbrales configurados, y operación continua ante fallos de tarjeta microSD.
-	\item \textbf{Pruebas de campo:} estabilidad de adquisición en condiciones de vibración, conservación de fijación GNSS en recorridos, y correcta detección de eventos en escenarios de conducción real.
+	\item Pruebas unitarias y de módulo: cobertura de caminos funcionales identificados, validación de valores límite, manejo correcto de condiciones de error y coherencia de formatos de salida.
+	\item Pruebas de hardware: respuesta de cada periférico en el bus asignado, niveles de alimentación dentro de rango, e integridad de señales en buses de comunicación.
+	\item Pruebas de sistema: cadencia de telemetría a 2 Hz, coherencia de datos entre memoria compartida, archivos \texttt{CSV} y tramas \texttt{JSON}, detección de maniobras según umbrales configurados, y operación continua ante fallos de tarjeta microSD.
+	\item Pruebas de campo: estabilidad de adquisición en condiciones de vibración, conservación de fijación GNSS en recorridos, y correcta detección de eventos en escenarios de conducción real.
 \end{itemize}
 
 %----------------------------------------------------------------------------------------
