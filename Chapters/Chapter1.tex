@@ -26,10 +26,15 @@ En el ámbito vehicular, los sistemas embebidos abordan distintos dominios de ap
 
 \begin{figure}[H]
 	\centering
-	\includegraphics[width=0.92\textwidth]{Figures/telemetria-vehicular-conceptual-lg.png}
+	\resizebox{0.92\textwidth}{!}{%
+		\input{Figures/telemetria-vehicular-conceptual-body.tikz}%
+	}
+	\vspace{3mm}
 	\caption{Vista conceptual de un sistema de telemetría vehicular.}
 	\label{fig:telemetria-vehicular-conceptual}
 \end{figure}
+
+La cadena de la figura anterior condiciona el alcance del prototipo: medir en el vehículo, conservar un registro local y ofrecer visualización al conductor sin depender de un servicio en la nube permanente en el dispositivo embebido.
 
 %----------------------------------------------------------------------------------------
 \section{Contexto y motivación}
@@ -41,15 +46,15 @@ El proceso que se busca instrumentar es ese entorno de conducción. Se requiere 
 
 Las restricciones de tamaño, consumo y costo se combinan con condiciones físicas exigentes en el vehículo, vibración, variación térmica y espacio limitado para el montaje. Esas limitaciones obligan a una arquitectura optimizada. El microcontrolador debe coordinar periféricos en paralelo, sostener tasas de muestreo adecuadas y ejecutar lógica de análisis en tiempo acotado sin depender de servicios remotos permanentes. La plataforma debe reunir adquisición multivariable, persistencia local y enlace de corto alcance hacia una aplicación móvil en el teléfono.
 
-La motivación del trabajo es cubrir esa brecha con un sistema embebido dedicado. Se prioriza la medición orientada al vehículo, el almacenamiento en tarjeta de memoria removible y el enlace inalámbrico sin conectividad celular en el dispositivo. El prototipo integra un microcontrolador STM32 (STMicroelectronics) sobre la placa de desarrollo NUCLEO-F446RE, sensado inercial, receptor de posicionamiento global, registro en tarjeta microSD y comunicación por BLE (del inglés \textit{Bluetooth Low Energy}) con la aplicación móvil.
+La motivación del trabajo es cubrir esa brecha con un sistema embebido dedicado. Se prioriza la medición orientada al vehículo, el almacenamiento en tarjeta de memoria removible y el enlace inalámbrico sin conectividad celular en el dispositivo. El prototipo integra un microcontrolador STM32 (STMicroelectronics) sobre la placa de desarrollo NUCLEO-F446RE \citep{st_nucleo_f446re}, sensado inercial, receptor de posicionamiento global, registro en tarjeta microSD y comunicación por BLE (del inglés \textit{Bluetooth Low Energy}) con la aplicación móvil.
 
 %----------------------------------------------------------------------------------------
 \section{Estado del arte}
 \label{sec:estado-arte}
 
-Durante el relevamiento sobre telemetría embebida en motocicletas se constató que el mercado profesional está dominado por plataformas cerradas, probadas en competición y en desarrollo de producto \citep{garcia2026_moto_telemetry}. Fabricantes como AiM Technologies, MoTeC y 2D Datarecording ofrecen dispositivos con unidad de medición inercial integrada, posicionamiento global, interfaces de bus de área de controlador (CAN) y software propietario de análisis \citep{aim_evo5}\citep{aim_mxl2}\citep{motec_c187}\citep{data2d_moto}. Esas soluciones alcanzan alta confiabilidad, pero suelen implicar costos elevados, formatos de datos poco abiertos y poca extensibilidad para algoritmos propios de análisis de conducción.
+Durante el relevamiento sobre telemetría embebida en motocicletas se constató que el mercado profesional está dominado por plataformas cerradas, probadas en competición y en desarrollo de producto. Fabricantes como AiM Technologies, MoTeC y 2D Datarecording ofrecen dispositivos con unidad de medición inercial integrada, posicionamiento global, interfaces de bus de área de controlador (CAN) y software propietario de análisis \citep{aim_evo5}\citep{aim_mxl2}\citep{motec_c187}\citep{data2d_moto}. Esas soluciones alcanzan alta confiabilidad, pero suelen implicar costos elevados, formatos de datos poco abiertos y poca extensibilidad para algoritmos propios de análisis de conducción.
 
-En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisensorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD y enlace celular \citep{garcia2026_moto_telemetry}. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
+En el ámbito académico, las publicaciones abordan registradores de eventos, reconstrucción de trayectorias, detección de colisiones y plataformas embebidas de bajo costo. En Gelmini y col., se propuso un algoritmo de detección y clasificación de colisiones para vehículos de dos ruedas a partir de mediciones inerciales y de posicionamiento global \citep{gelmini2021_crash}. En Smaiah y col., se reconstruyeron trayectorias de motocicleta con un sistema multisensorial de bajo costo \citep{smaiah2018_trajectory}. En García Cuadra y col., se publicó una plataforma embebida abierta sobre microcontrolador STM32H7, con posicionamiento global de alta precisión, unidad de medición inercial, bus CAN con extensión CAN-FD y enlace celular. Ese aporte evidencia la viabilidad de arquitecturas abiertas frente a registradores cerrados de competición.
 
 En la tabla~\ref{tab:comercial-telemetria} se presenta un conjunto de las alternativas comerciales de nivel profesional relevadas.
 
@@ -61,10 +66,10 @@ En la tabla~\ref{tab:comercial-telemetria} se presenta un conjunto de las altern
 		\toprule
 		\textbf{Producto} & \textbf{Fabricante} & \textbf{Capacidades principales} & \textbf{Limitaciones} \\
 		\midrule
-		EVO5 \citep{aim_evo5} & AiM Technologies & Canales configurables, posicionamiento global, bus CAN y software Race Studio & Arquitectura cerrada. Costo elevado en configuraciones completas \\
-		MXL2 \citep{aim_mxl2} & AiM Technologies & Acelerómetro y giroscopio internos, posicionamiento global, entradas analógicas y memoria interna & Mismo ecosistema propietario \\
-		C187 \citep{motec_c187} & MoTeC & Display a color, registro de datos, posicionamiento global y software MoTeC i2 & Enfoque competición. Hardware y licencias de alto costo \\
-		Sticklogger V2/V3/V4 \citep{data2d_moto} & 2D Datarecording & Registro en memoria USB 3.0, señales CAN, analógicas, digitales y configuración vía USB & Plataforma cerrada. Enfoque competición y entornos exigentes \\
+		EVO5 & AiM Technologies & Canales configurables, posicionamiento global, bus CAN y software Race Studio & Arquitectura cerrada. Costo elevado en configuraciones completas \\
+		MXL2 & AiM Technologies & Acelerómetro y giroscopio internos, posicionamiento global, entradas analógicas y memoria interna & Mismo ecosistema propietario \\
+		C187 & MoTeC & Display a color, registro de datos, posicionamiento global y software MoTeC i2 & Enfoque competición. Hardware y licencias de alto costo \\
+		Sticklogger V2/V3/V4 & 2D Datarecording & Registro en memoria USB 3.0, señales CAN, analógicas, digitales y configuración vía USB & Plataforma cerrada. Enfoque competición y entornos exigentes \\
 		\bottomrule
 	\end{tabular}
 	\label{tab:comercial-telemetria}
@@ -102,6 +107,6 @@ El alcance comprendió el diseño e implementación de un prototipo embarcado so
 
 En el firmware se incluyó un sistema operativo de tiempo real para ejecutar de forma concurrente el muestreo de sensores, el registro en tarjeta de memoria removible y el enlace BLE. Esa organización buscó aislar las rutinas periódicas de las operaciones de entrada-salida de mayor latencia y mantener acotados los tiempos de respuesta del dispositivo.
 
-La arquitectura de bloques del dispositivo y la interconexión de periféricos se presentan en el capítulo~\ref{Chapter2}.
+La arquitectura de bloques del dispositivo y la interconexión de periféricos se presentan en el capítulo~\ref{Chapter3}.
 
 Quedaron fuera del alcance cualquier tipo de certificación u homologación del dispositivo, la conexión con la electrónica de la motocicleta mediante bus CAN u otros enlaces de diagnóstico y el uso de servicios en la nube para almacenamiento remoto. Tampoco se buscó igualar el desempeño ni el costo de dispositivos comerciales de competición. El foco fue proveer una solución extensible y de costo moderado para conductores particulares.

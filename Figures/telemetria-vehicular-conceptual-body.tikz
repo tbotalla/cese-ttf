@@ -1,0 +1,52 @@
+% Figura 1.1: estilo y paleta alineados con arquitectura-dos-partes-body.tikz
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  block/.style={
+    draw=black!82,
+    line width=0.9pt,
+    rounded corners=4pt,
+    align=center,
+    inner sep=8pt,
+    text width=2.5cm,
+    minimum width=2.95cm,
+    minimum height=1.45cm,
+    font=\sffamily\footnotesize
+  },
+  blockVeh/.style={
+    block,
+    fill={rgb,255:red,221;green,211;blue,236}
+  },
+  blockEmb/.style={
+    block,
+    fill={rgb,255:red,255;green,228;blue,232}
+  },
+  blockVis/.style={
+    block,
+    fill={rgb,255:red,220;green,240;blue,248}
+  },
+  arr/.style={
+    -{Stealth[length=3mm,width=2.4mm]},
+    line width=0.9pt,
+    draw=black!85
+  },
+  trunk/.style={arr, line width=1.15pt},
+  edgeLbl/.style={
+    font=\sffamily\bfseries\footnotesize,
+    text=black!88,
+    inner sep=2pt
+  }
+]
+  \path[use as bounding box] (-1.6, -1.1) rectangle (13.9, 1.2);
+
+  \node[blockVeh] (v)   at (0, 0) {Vehículo};
+  \node[blockEmb] (d)   at (6.2, 0) {Dispositivo\\embebido};
+  \node[blockVis] (vis) at (12.4, 0) {Visualización};
+
+  \draw[trunk] (v.east) -- (d.west);
+  \node[edgeLbl, anchor=south] at ($(v.east)!0.5!(d.west)+(0,1.2mm)$) {Magnitudes};
+
+  \draw[trunk] (d.east) -- (vis.west);
+  \node[edgeLbl, anchor=south] at ($(d.east)!0.5!(vis.west)+(0,1.2mm)$) {Telemetría};
+\end{tikzpicture}

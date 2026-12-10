@@ -1,0 +1,91 @@
+% Figura 3.3: organización del firmware por capas y ruta de telemetría hasta el teléfono
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  capBlock/.style={
+    draw=black!82,
+    line width=0.9pt,
+    rounded corners=4pt,
+    align=center,
+    font=\sffamily\small,
+    inner sep=7pt,
+    minimum height=1.5cm,
+    minimum width=2.85cm,
+    text width=2.55cm
+  },
+  capBlockMov/.style={capBlock, fill={rgb,255:red,220;green,240;blue,248}},
+  capBlockPlain/.style={capBlock, fill=white},
+  capTitle/.style={
+    font=\sffamily\small\bfseries,
+    text=black!88,
+    inner sep=0pt
+  },
+  busLbl/.style={
+    memedgeLbl,
+    text=black!88,
+    inner sep=0pt
+  }
+]
+  \def\lblLift{4.5mm}
+  \def\arrPad{6pt}
+  \def\blkGap{1.22cm}
+  \def\sectGap{2.8cm}  % Aumentado de 2.45cm para flechas más largas
+  \def\titleBand{0.4cm}
+
+  \node[capBlockMov] (pwa) {PWA};
+  \node[capBlockPlain, right=\sectGap of pwa] (link) {Enlace BLE\\HC-10};
+  \node[capBlockPlain, right=\sectGap of link] (app) {Objetos activos};
+  \node[capBlockPlain, right=\blkGap of app] (rtos) {FreeRTOS};
+  \node[capBlockPlain, right=\blkGap of rtos] (drv) {FatFs, CMSIS y\\HAL STM32};
+  \node[capBlockPlain, right=\blkGap of drv] (hw) {Módulos cableados};
+
+  \coordinate (phoneTopPad) at ([yshift=\titleBand]pwa.north);
+  \coordinate (fwTopPad) at ([yshift=\titleBand]app.north);
+
+  \begin{scope}[on background layer]
+    \node[
+      mempanel,
+      fill={rgb,255:red,255;green,228;blue,232},
+      inner xsep=18pt,
+      inner ysep=14pt,
+      fit=(phoneTopPad)(pwa)
+    ] (phonepanel) {};
+    \node[
+      mempanel,
+      fill={rgb,255:red,220;green,240;blue,248},
+      inner xsep=16pt,
+      inner ysep=14pt,
+      fit=(fwTopPad)(app)(rtos)(drv)(hw)
+    ] (fwpanel) {};
+  \end{scope}
+
+  \coordinate (phoneTitleY) at ($(phonepanel.north)!0.38!(pwa.north)$);
+  \coordinate (fwTitleY) at ($(fwpanel.north)!0.38!(app.north)$);
+  \node[capTitle] at (phonepanel.north |- phoneTitleY) {Teléfono móvil};
+  \node[capTitle] at (fwpanel.north |- fwTitleY) {Firmware en STM32F446};
+
+  \coordinate (bleLaneY) at (link.center);
+  \coordinate (gattMid) at ($(pwa.east)!0.5!(link.west)$);
+  \coordinate (usartMid) at ($(link.east)!0.5!(app.west)$);
+
+  \draw[memtrunk]
+    (pwa.east |- bleLaneY) --
+    (link.west |- bleLaneY);
+  \node[busLbl, anchor=south]
+    at ([yshift=\lblLift]gattMid |- bleLaneY) {GATT};
+
+  \draw[memtrunk]
+    (link.east |- bleLaneY) --
+    (app.west |- bleLaneY);
+  \node[busLbl, anchor=south]
+    at ([yshift=\lblLift]usartMid |- bleLaneY) {USART3};
+
+  \draw[memarr] ([xshift=\arrPad]app.east) -- ([xshift=-\arrPad]rtos.west);
+  \draw[memarr] ([xshift=\arrPad]rtos.east) -- ([xshift=-\arrPad]drv.west);
+  \draw[memarr] ([xshift=\arrPad]drv.east) -- ([xshift=-\arrPad]hw.west);
+
+  \path[use as bounding box]
+    ($(phonepanel.south west)+(-0.28, -0.22)$) rectangle
+    ($(hw.north east)+(0.28, 0.1)$);
+\end{tikzpicture}

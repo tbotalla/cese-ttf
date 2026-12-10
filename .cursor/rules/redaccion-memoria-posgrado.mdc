@@ -27,7 +27,8 @@ Evitá:
 - expresiones informales, vagas o marcas personales (redacción impersonal)
 - citas bibliográficas agrupadas en una sola llamada (`\citep{a,b}` y equivalentes `[x,y]` en el PDF). Usar un `\citep{clave}` por fuente (p. ej. `\citep{a}\citep{b}`)
 - el carácter raya larga (em dash, U+2014) y la raya en (en dash, U+2013) en texto o reglas. Usar guion ASCII `-` (p. ej. `15-20`)
-- referencias a figuras entre paréntesis (p. ej. `(figura~\ref{...})`). Integrar la cita en la oración: `La figura~\ref{...} muestra...`, `Como en la figura~\ref{...}, ...`, `según la figura~\ref{...}`; evitar `En la figura~\ref{...} se ...` cuando suene rígido
+- referencias a figuras entre paréntesis (p. ej. `(figura~\ref{...})`). Integrar la cita en la oración: `La figura~\ref{...} muestra...`, `Como en la figura~\ref{...}, ...`, `según la figura~\ref{...}`. Evitar `En la figura~\ref{...} se ...` cuando suene rígido
+- formatos y extensiones en tipografía romana (`CSV`, `JSON`, `.pdf`). Usar `\texttt{CSV}`, `\texttt{JSON}`, `\texttt{.csv}`, etc. de forma uniforme (ver regla `formato-presentacion-memoria.mdc`)
 
 **Unidades de medida (español, TAG taller):** dejar **espacio** entre cifra y unidad (p. ej. `180 MHz`, `3.3 V`, `100 kHz`, `512 KiB`, `9600 baudios`, `25 g`, `4,75 V`). Incorrecto: `12V`, `100kHz` pegados. Usar coma decimal española en cifras decimales cuando corresponda. No usar espacio irrompible de LaTeX (`~`) entre número y unidad: un espacio normal alcanza. Excepciones de nombre comercial o versión de producto (p. ej. `USB 3.0`, `STM32F4`) no son cifra+unidad.
 
@@ -41,7 +42,7 @@ Al entregar cambios sustanciales de redacción, **señalar advertencias** si det
 
 Al redactar o ampliar `Chapter3.tex`, **no superar ~20 páginas** en el PDF final del capítulo y **apuntar a 15-20** cuando estén todas las secciones y figuras.
 
-**Reparto orientativo (completo):** 3.1 Arquitectura ~2,5-3 páginas (diagrama bloques, capas software). 3.2 Hardware ~3-4 (esquemático, PCB, opcional foto). 3.3 Firmware ~3-4 (flujo RTOS/tareas, opcional tabla prioridades). 3.4 Comunicaciones ~4-5 (tabla buses, JSON, secuencia HC-10). 3.5 Integración ~2,5-3 (e2e, opcional captura PWA). Total estimado **~16-19 páginas** (texto + figuras con `[H]`).
+**Reparto orientativo (completo):** 3.1 Arquitectura ~2,5-3 páginas (diagrama bloques, capas software). 3.2 Hardware ~3-4 (esquemático, PCB, opcional foto). 3.3 Firmware ~3-4 (flujo RTOS/tareas, opcional tabla prioridades). 3.4 Comunicaciones ~4-5 (tabla buses, JSON, secuencia HC-10). 3.5 Integración ~2,5-3 (PWA, wireframe). Total estimado **~16-19 páginas** (texto + figuras). Revisar espacios muertos según `formato-presentacion-memoria.mdc`.
 
 **Tiempos verbales (criterio director / TAG):** el contenido de la memoria y el comportamiento del sistema tal como se describe en el documento van en **presente** impersonal o descriptivo (p. ej. «el capítulo detalla», «el firmware publica una trama JSON»). Las acciones de diseño, implementación, ensayos y decisiones del proyecto van en **pasado** impersonal (p. ej. «se diseñó el PCB», «se desarrolló la PWA»). No mezclar pretérito y presente en el mismo párrafo al describir el funcionamiento en tiempo de ejecución.
 
@@ -50,3 +51,7 @@ Al redactar o ampliar `Chapter3.tex`, **no superar ~20 páginas** en el PDF fina
 **Dónde ampliar sin pasarse:** hardware (alimentación, pines, ruteo, montaje, párrafos breves + figuras). Firmware (prioridades, períodos, interacción entre tareas, sin listados largos de código). Comunicaciones (un ejemplo JSON acotado, no dump del repositorio). Integración (flujo BLE/GATT y PWA, captura compacta si aporta).
 
 **Qué evitar en el cap. 3:** párrafos que dupliquen el capítulo 2 (UART/I2C/SPI genéricos). Subsecciones vacías solo para rellenar páginas.
+
+## Formato LaTeX y PDF (corrección director)
+
+Para figuras, listados, espacios muertos, revisión página por página del PDF y presentación de extensiones, aplicar íntegramente la regla **`formato-presentacion-memoria.mdc`** en cada entrega.

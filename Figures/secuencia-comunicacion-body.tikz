@@ -1,0 +1,45 @@
+% Figura 3.9: secuencia firmware / HC-10 / PWA
+\begin{tikzpicture}[
+  font=\sffamily,
+  line cap=round,
+  line join=round,
+  seqLbl/.style={
+    memedgeLbl,
+    text=black!88,
+    inner sep=0pt
+  }
+]
+  \def\lblOff{3.6mm}
+
+  \node[memblockEmb, minimum width=3.15cm, text width=2.75cm] (fw) at (0, 2.2) {Firmware\\STM32F446};
+  \node[memblockVeh, minimum width=3.15cm, text width=2.75cm] (hc) at (6.5, 2.2) {Módulo HC-10\\BLE};
+  \node[memblockMov, minimum width=3.15cm, text width=2.75cm] (pwa) at (13.0, 2.2) {PWA Móvil};
+
+  \def\yA{0.28}
+  \def\yB{-0.02}
+  \def\yC{-1.08}
+  \def\yD{-1.72}
+
+  \coordinate (laneFw) at (fw.south);
+  \coordinate (laneHc) at (hc.south);
+  \coordinate (lanePwa) at (pwa.south);
+
+  \draw[membus, dashed] (laneFw) -- (laneFw |- 0,\yD);
+  \draw[membus, dashed] (laneHc) -- (laneHc |- 0,\yD);
+  \draw[membus, dashed] (lanePwa) -- (lanePwa |- 0,\yD);
+
+  \coordinate (msgA) at ($(laneFw |- 0,\yA)!0.5!(laneHc |- 0,\yA)$);
+  \node[seqLbl, anchor=south] at ([yshift=\lblOff]msgA) {Trama JSON por UART};
+  \draw[memtrunk] (laneFw |- 0,\yA) -- (laneHc |- 0,\yA);
+
+  \coordinate (msgB) at ($(laneHc |- 0,\yB)!0.5!(lanePwa |- 0,\yB)$);
+  \node[seqLbl, anchor=south] at ([yshift=\lblOff]msgB) {Notificación GATT sobre BLE};
+  \draw[memtrunk] (laneHc |- 0,\yB) -- (lanePwa |- 0,\yB);
+
+  \coordinate (msgC) at ($(laneHc |- 0,\yC)!0.5!(lanePwa |- 0,\yC)$);
+  \node[seqLbl, anchor=north] at ([yshift=-\lblOff]msgC) {Confirmación};
+  \draw[memdarr] (lanePwa |- 0,\yC) -- (laneHc |- 0,\yC);
+
+  \path[use as bounding box]
+    ($(laneFw)+(-1.85,0.95)$) rectangle ($(lanePwa)+(1.85,-1.58)$);
+\end{tikzpicture}

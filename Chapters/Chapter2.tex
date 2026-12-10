@@ -8,12 +8,12 @@ Este capítulo presenta las tecnologías de hardware y de software de terceros q
 \section{Plataforma de hardware}
 \label{sec:plataforma-hardware}
 
-La plataforma de desarrollo seleccionada fue la placa NUCLEO-F446RE \citep{st_nucleo_f446re}, que integra el microcontrolador STM32F446RET6 en encapsulado LQFP64 \citep{st_stm32f446re}. El núcleo es un procesador ARM Cortex-M4 con unidad de punto flotante y periféricos orientados a adquisición de datos, temporización y comunicación serie. La figura~\ref{fig:nucleo-f446re} muestra la placa empleada como base del prototipo.
+La plataforma de desarrollo seleccionada fue la placa NUCLEO-F446RE, que integra el microcontrolador STM32F446RET6 en encapsulado LQFP64 \citep{st_stm32f446re}. El núcleo es un procesador ARM Cortex-M4 con unidad de punto flotante y periféricos orientados a adquisición de datos, temporización y comunicación serie. La figura~\ref{fig:nucleo-f446re} muestra la placa empleada como base del prototipo.
 
 \begin{figure}[htb]
 	\centering
 	\includegraphics[width=0.48\textwidth, angle=90, origin=c]{Figures/nucleo-f446re.png}
-	\caption[Placa NUCLEO-F446RE]{Placa de desarrollo NUCLEO-F446RE \citep{st_nucleo_f446re}.}
+	\caption[Placa NUCLEO-F446RE]{Placa de desarrollo NUCLEO-F446RE.}
 	\label{fig:nucleo-f446re}
 \end{figure}
 
@@ -30,14 +30,14 @@ La plataforma se complementa con el ecosistema STM32Cube de STMicroelectronics. 
 \section{Componentes y módulos externos}
 \label{sec:componentes-externos}
 
-El prototipo incorpora módulos de adquisición, comunicación y almacenamiento cableados al microcontrolador: receptor GNSS \citep{gnss_overview}, unidad inercial de seis ejes, transceptor Bluetooth de baja energía y tarjeta microSD. Esos periféricos usan buses serie del tipo UART (del inglés \textit{Universal Asynchronous Receiver Transmitter}), I2C y SPI.
+El prototipo incorpora módulos de adquisición, comunicación y almacenamiento cableados al microcontrolador: receptor GNSS \citep{gnss_overview}, unidad inercial de seis ejes, transceptor Bluetooth de baja energía y tarjeta microSD. Esos periféricos usan buses serie del tipo UART \citep{espressif_uart} (del inglés \textit{Universal Asynchronous Receiver Transmitter}), I2C \citep{nxp_um10204} y SPI \citep{circuitbasics_spi}.
 
 El receptor NEO-M8N \citep{ublox_neo_m8n} es un módulo GNSS orientado a navegación y registro de posición. Entrega sentencias en formato NMEA \citep{nmea_0183}, estándar ampliamente difundido para intercambio de datos de posicionamiento y tiempo. La figura~\ref{fig:neo-m8n-modulo} ilustra el módulo empleado.
 
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.45\textwidth]{Figures/neo-m8n.jpg}
-	\caption[Módulo NEO-M8N]{Módulo GNSS NEO-M8N \citep{ublox_neo_m8n}.}
+	\caption[Módulo NEO-M8N]{Módulo GNSS NEO-M8N.}
 	\label{fig:neo-m8n-modulo}
 \end{figure}
 
@@ -46,36 +46,37 @@ La unidad LSM6DSO \citep{st_lsm6dso} integra acelerómetro y giroscopio triaxial
 \begin{figure}[H]
 	\centering
 	\includegraphics[width=0.52\textwidth]{Figures/lsm6dso.jpg}
-	\caption[Sensor inercial LSM6DSO]{Unidad inercial LSM6DSO \citep{st_lsm6dso}.}
+	\caption[Sensor inercial LSM6DSO]{Unidad inercial LSM6DSO.}
 	\label{fig:lsm6dso-modulo}
 \end{figure}
 
 El módulo HC-10 (variante BT05 sobre CC2541) \citep{hc10_bt05} se enlaza al microcontrolador por UART. El enlace Bluetooth de baja energía con el teléfono lo gestiona el propio módulo, de modo que el host embebido puede limitarse a enviar y recibir octetos por ese puerto sin implementar el protocolo BLE en software. La figura~\ref{fig:hc10-modulo} ilustra el módulo empleado.
 
-\begin{figure}[htb]
+\begin{figure}[H]
 	\centering
 	\includegraphics[width=0.48\textwidth]{Figures/hc-10.jpeg}
-	\caption[Módulo HC-10]{Módulo de enlace Bluetooth HC-10 (BT05) \citep{hc10_bt05}.}
+	\caption[Módulo HC-10]{Módulo de enlace Bluetooth HC-10 (BT05).}
 	\label{fig:hc10-modulo}
 \end{figure}
 
-La tarjeta microSD se emplea como medio de almacenamiento masivo removible. En aplicaciones embebidas suele conectarse por bus SPI y utilizarse junto con un middleware de sistema de archivos FAT que administra el contenido en bloques.
+La tarjeta microSD se emplea como medio de almacenamiento masivo removible. En aplicaciones embebidas suele conectarse por bus SPI y utilizarse junto con un middleware de sistema de archivos FAT \citep{chan_fatfs} que administra el contenido en bloques.
 
-El prototipo integra estos cuatro módulos con el microcontrolador mediante buses serie de distinta naturaleza. Cada periférico aporta una función específica al sistema de telemetría. La tabla~\ref{tab:componentes-externos} resume la función de cada módulo, el tipo de interfaz física que expone y las características relevantes para la integración en el prototipo.
-
+El prototipo integra estos cuatro módulos con el microcontrolador mediante buses serie de distinta naturaleza. La tabla~\ref{tab:componentes-externos} resume la función, la interfaz física y las características relevantes de cada periférico.
 \begin{table}[H]
 	\centering
+	\captionsetup{skip=3pt}
 	\caption[Módulos del prototipo]{Módulos externos del prototipo y su función.}
-	\setlength{\tabcolsep}{4pt}
-	\small
-	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{2.8cm}>{\raggedright\arraybackslash}X@{}}
+	\footnotesize
+	\setlength{\tabcolsep}{3pt}
+	\renewcommand{\arraystretch}{0.92}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2cm}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}X@{}}
 		\toprule
 		\textbf{Módulo} & \textbf{Función} & \textbf{Interfaz física} & \textbf{Características relevantes} \\
 		\midrule
-		NEO-M8N & Posicionamiento GNSS & UART & Salida de tramas en formato NMEA. Alimentación 3.3 V típica \citep{ublox_neo_m8n} \\
-		LSM6DSO & Medición inercial (6 ejes) & I2C & Acelerómetro y giroscopio integrados. Dirección I2C configurable \citep{st_lsm6dso} \\
-		HC-10 (BT05) & Enlace Bluetooth & UART & Módulo transparente hacia un controlador BLE en el extremo móvil \citep{hc10_bt05} \\
-		Tarjeta microSD & Memoria removible & SPI & Soporta sistemas de archivos FAT en aplicaciones embebidas \\
+		NEO-M8N & Posicionamiento GNSS & UART & Tramas NMEA \\
+		LSM6DSO & Medición inercial (6 ejes) & I2C & Acelerómetro y giroscopio integrados. Dirección I2C configurable \\
+		HC-10 (BT05) & Enlace Bluetooth & UART & Puente transparente hacia el controlador BLE en el teléfono \\
+		Tarjeta microSD & Memoria removible & SPI & Sistema de archivos FAT en aplicaciones embebidas \\
 		\bottomrule
 	\end{tabularx}
 	\label{tab:componentes-externos}
@@ -94,17 +95,15 @@ Sobre el RTOS y el hardware se apoyan las siguientes piezas de soporte:
 \begin{itemize}
 	\item CMSIS y HAL de STM32, generados desde STM32CubeMX a partir del paquete de firmware STM32Cube para la familia F4, para abstraer GPIO, temporizadores, DMA y periféricos serie.
 	\item FreeRTOS, con APIs de tareas, colas, semáforos y temporizadores de software.
-	\item FatFs \citep{chan_fatfs}, middleware de sistema de archivos para memorias con formato FAT32.
-	\item En el host, Ceedling \citep{ceedling} y Unity \citep{unity} para pruebas unitarias de firmware, sin formar parte del binario embarcado.
+	\item FatFs, middleware de sistema de archivos para memorias con formato FAT32.
+	\item En el host, Ceedling \citep{ceedling}, Unity \citep{unity} y CMock \citep{cmock} para pruebas unitarias de firmware, sin formar parte del binario embarcado.
 \end{itemize}
 
 La capa HAL expone rutinas de configuración y tipos comunes para UART, I2C y SPI. CMSIS define vectores de interrupción y características del núcleo Cortex-M. FatFs proporciona funciones de alto nivel para crear, abrir y escribir archivos sobre una partición FAT.
 
 \subsection{Stack web en el teléfono móvil}
 
-En el extremo móvil intervienen tecnologías web estándar. Una aplicación web progresiva (PWA, del inglés \textit{Progressive Web App}) \citep{mdn_pwa} se despliega en el navegador y ofrece una experiencia similar a la de una aplicación móvil nativa, sin requerir instalación desde una tienda oficial de aplicaciones. React \citep{react} es una biblioteca para construir interfaces por componentes y Vite \citep{vite} una herramienta de empaquetado y servidor de desarrollo para el ecosistema JavaScript.
-
-La API Web Bluetooth \citep{w3c_web_bluetooth} permite enlazar una página web con periféricos BLE compatibles desde el propio navegador. Para mapas interactivos se emplean bibliotecas como Leaflet \citep{leaflet}. El diseño concreto del dispositivo móvil, el flujo de datos y la integración con el módulo HC-10 se describen en el capítulo~\ref{Chapter3}.
+En el extremo móvil intervienen tecnologías web estándar. Una aplicación web progresiva (PWA, del inglés \textit{Progressive Web App}) \citep{mdn_pwa} se despliega en el navegador y ofrece una experiencia similar a la de una aplicación móvil nativa, sin requerir instalación desde una tienda oficial de aplicaciones. React \citep{react} es una biblioteca para construir interfaces por componentes y Vite \citep{vite} una herramienta de empaquetado y servidor de desarrollo para el ecosistema JavaScript. La API Web Bluetooth \citep{w3c_web_bluetooth} enlaza la página con periféricos BLE compatibles desde el propio navegador. Para mapas interactivos se emplean bibliotecas como Leaflet \citep{leaflet}. El diseño del dispositivo móvil, el flujo de datos y la integración con el módulo HC-10 se desarrollan en el capítulo~\ref{Chapter3}.
 
 %----------------------------------------------------------------------------------------
 \section{Protocolos y buses de comunicación}
@@ -114,12 +113,14 @@ Los módulos descritos en la sección~\ref{sec:componentes-externos} se conectan
 
 \subsection{UART}
 
-La comunicación UART \citep{espressif_uart} envía y recibe octetos de forma asíncrona entre dos extremos. No comparte una línea de reloj global: ambos lados deben acordar de antemano la velocidad en baudios, el formato de trama y la polaridad de las señales. El esquema suele ser punto a punto, de modo que un puerto del microcontrolador atiende a un periférico.
+La comunicación UART envía y recibe octetos de forma asíncrona entre dos extremos. No comparte una línea de reloj global: ambos lados deben acordar de antemano la velocidad en baudios, el formato de trama y la polaridad de las señales. El esquema suele ser punto a punto, de modo que un puerto del microcontrolador atiende a un periférico.
 
 \subsection{Bus I2C}
 
-El bus I2C \citep{nxp_um10204} organiza el intercambio en torno a un maestro y uno o más esclavos sobre un par de líneas compartidas de datos y reloj. Cada esclavo se distingue por una dirección de siete u once bits anunciada en el inicio de la transferencia. Las velocidades típicas son inferiores a las del SPI, pero el cableado resulta compacto y admite varios dispositivos en el mismo bus con pines adicionales de control cuando el hardware lo exige. El maestro accede a cada periférico mediante lectura y escritura de registros internos, un esquema habitual en sensores digitales y en módulos inerciales de baja y media tasa de muestreo.
+El bus I2C organiza el intercambio en torno a un maestro y uno o más esclavos sobre un par de líneas compartidas de datos y reloj. Cada esclavo se distingue por una dirección de siete u once bits anunciada en el inicio de la transferencia. Las velocidades típicas son inferiores a las del SPI, pero el cableado resulta compacto y admite varios dispositivos en el mismo bus con pines adicionales de control cuando el hardware lo exige. El maestro accede a cada periférico mediante lectura y escritura de registros internos, un esquema habitual en sensores digitales y en módulos inerciales de baja y media tasa de muestreo.
 
 \subsection{Bus SPI}
 
-El bus SPI \citep{circuitbasics_spi} opera en modo maestro-esclavo con señales dedicadas de reloj, datos de ida y vuelta y una línea de selección por cada esclavo. La sincronización la marca el reloj generado por el maestro, lo que permite alcanzar mayores velocidades de transferencia que en I2C. Un mismo bus puede alimentar varios esclavos si cada uno dispone de su señal de \textit{chip select} y solo un integrado permanece activo por intervalo de intercambio.
+El bus SPI opera en modo maestro-esclavo con señales dedicadas de reloj, datos de ida y vuelta y una línea de selección por cada esclavo. La sincronización la marca el reloj generado por el maestro, lo que permite alcanzar mayores velocidades de transferencia que en I2C. Un mismo bus puede alimentar varios esclavos si cada uno dispone de su señal de \textit{chip select} y solo un integrado permanece activo por intervalo de intercambio.
+
+Con la plataforma, los componentes externos, el RTOS y los protocolos serie presentados, el capítulo~\ref{Chapter3} desarrolla la arquitectura concreta del prototipo, la asignación de buses en hardware y la organización del firmware y de la aplicación móvil.

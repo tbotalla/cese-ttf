@@ -30,6 +30,9 @@
 \usepackage{xcolor}         % Colores para listings
 \usepackage{seqsplit}       % Partir líneas largas sin salirse del margen
 \usepackage{needspace}      % Evitar cortes de bloques (p. ej. listings) entre páginas
+\usepackage{tikz}           % Figuras vectoriales (p. ej. fig. 1.1)
+\usetikzlibrary{arrows.meta,backgrounds,babel,calc,fit,positioning}
+\input{Figures/tikz-memoria-styles.tex}
 
 % Configuración de estilo para código JSON
 \lstdefinestyle{json}{
@@ -48,6 +51,25 @@
     xrightmargin=15pt,
     framexleftmargin=10pt,
     framexrightmargin=10pt,
+    backgroundcolor=\color{gray!5}
+}
+
+\lstdefinestyle{csvtelemetria}{
+    basicstyle=\ttfamily\scriptsize,
+    numbers=none,
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=false,
+    breakindent=0pt,
+    breakautoindent=false,
+    columns=fullflexible,
+    keepspaces=true,
+    showstringspaces=false,
+    linewidth=\linewidth,
+    xleftmargin=0pt,
+    xrightmargin=0pt,
+    framexleftmargin=6pt,
+    framexrightmargin=6pt,
     backgroundcolor=\color{gray!5}
 }
 

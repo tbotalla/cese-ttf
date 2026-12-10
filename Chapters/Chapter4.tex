@@ -1,16 +1,143 @@
-% Chapter Template
+%----------------------------------------------------------------------------------------
+\chapter{Ensayos y resultados}
+\label{Chapter4}
 
-\chapter{Ensayos y resultados} % Main chapter title
+% Marco genérico para figuras y material gráfico a completar
+\newcommand{\artefactoPendiente}[1]{%
+	\noindent\fbox{\parbox{\dimexpr\textwidth-2\fboxsep-2\fboxrule\relax}{%
+		\centering\vspace{3.2cm}%
+		\small\textit{#1}%
+		\vspace{3.2cm}%
+	}}%
+}
 
-\label{Chapter4} % Change X to a consecutive number; for referencing this chapter elsewhere, use \ref{ChapterX}
-
-Este capítulo describe los ensayos realizados sobre el prototipo y presenta los resultados obtenidos. Se documentan en primer lugar las verificaciones funcionales del hardware. Las secciones siguientes, conforme se complete la redacción, abordarán las pruebas de firmware, la validación del enlace inalámbrico y el análisis de los registros obtenidos en campo.
+En este capítulo se documentan las pruebas realizadas sobre el hardware, el firmware y el sistema integrado de telemetría para motocicletas. Primero se expone el plan general de ensayos. A continuación se presentan las comprobaciones de hardware en una placa de pruebas y en el circuito impreso, con el fin de validar la interconexión física. Después se describen las pruebas unitarias y de módulo del firmware mediante herramientas de automatización. Por último se abordan las pruebas de integración del sistema completo con el firmware ejecutándose en el hardware definitivo, junto con el análisis de los resultados obtenidos. Con estas evaluaciones se validó el funcionamiento del sistema descrito en el capítulo~\ref{Chapter3} y su alineación con los requerimientos del capítulo~\ref{Chapter1}.
 
 %----------------------------------------------------------------------------------------
-%	SECTION 1
+\section{Plan de ensayos}
+\label{sec:plan-ensayos}
+
+La estrategia de ensayo se estructuró en cuatro niveles de prueba, cada uno con objetivos y técnicas específicas. Las pruebas de hardware validaron la interconexión física de los módulos sobre la placa de pruebas y luego sobre el circuito impreso definitivo. Las pruebas unitarias y de módulo se ejecutaron con herramientas de automatización, aislando el firmware del hardware mediante \textit{mocks}. Las pruebas de integración verificaron el sistema completo operando con firmware y hardware reales. Finalmente, se realizaron pruebas de campo sobre el vehículo para validar el sistema en condiciones reales de operación.
+
+\subsection{Niveles de prueba}
+
+Los niveles de prueba aplicados se describen a continuación:
+
+\begin{itemize}
+	\item \textbf{Pruebas unitarias:} verificación de funciones individuales en cada archivo fuente del firmware, aislando dependencias mediante \textit{mocks} y \textit{stubs}. Se enfocaron en la lógica de controladores de sensores, procesamiento de telemetría y detección de maniobras.
+	\item \textbf{Pruebas de módulo:} validación del conjunto de archivos que conforman cada módulo funcional, incluyendo el acoplamiento entre componentes dentro del mismo módulo.
+	\item \textbf{Pruebas de sistema:} verificación del comportamiento de punta a punta, desde la adquisición de sensores hasta la visualización en la PWA, con el hardware y firmware ejecutándose sobre la placa de pruebas.
+	\item \textbf{Pruebas de campo:} validación del sistema operando en el vehículo bajo condiciones reales de conducción, vibraciones, variaciones de temperatura y cobertura GNSS.
+\end{itemize}
+
+\subsection{Técnicas de diseño de casos de prueba}
+
+Se emplearon dos técnicas principales para la generación de casos de prueba:
+
+\begin{itemize}
+	\item \textbf{CFT} (del inglés \textit{Control Flow Test}): aplicada en las pruebas unitarias y de módulo para ensayar todos los caminos funcionales identificados en los controladores de sensores y servicios de telemetría.
+	\item \textbf{STT} (del inglés \textit{State Transition Testing}): aplicada al módulo de detección de maniobras, que implementa una máquina de estados con cuatro estados (reposo, candidato, maniobra confirmada y recuperación). Los casos de prueba verificaron transiciones legales, acciones ante eventos de entrada y el rechazo de transiciones inválidas.
+\end{itemize}
+
+Ambas técnicas ofrecen un enfoque estructurado para diseñar casos de prueba sobre una función, un módulo o un comportamiento con estados. Obligan a explicitar caminos, transiciones y condiciones de error antes de automatizar los tests, lo que reduce el riesgo de omitir ramas relevantes del código durante la verificación.
+
+\subsection{Instrumentación y entorno}
+
+Se emplearon diversas herramientas para instrumentar los ensayos. En la placa de pruebas se utilizó un multímetro para comprobar continuidad y niveles de alimentación, y un osciloscopio para observar la actividad en los buses serie, I2C y SPI. El depurador ST-LINK se utilizó para programar el microcontrolador y revisar trazas del firmware, mientras que el teléfono emparejado al módulo BLE sirvió como extremo de la prueba de integración con la PWA. Durante el desarrollo del firmware se ejecutó el conjunto de pruebas automatizadas sobre los módulos, empleando \textit{mocks} sobre la capa de abstracción del microcontrolador y los frameworks Ceedling, Unity y CMock.
+
+\subsection{Criterios de aceptación}
+
+Los criterios de aceptación se expresaron en términos de cumplimiento de requisitos en cada nivel:
+
+\begin{itemize}
+	\item \textbf{Pruebas unitarias y de módulo:} cobertura de caminos funcionales identificados, validación de valores límite, manejo correcto de condiciones de error y coherencia de formatos de salida.
+	\item \textbf{Pruebas de hardware:} respuesta de cada periférico en el bus asignado, niveles de alimentación dentro de rango, e integridad de señales en buses de comunicación.
+	\item \textbf{Pruebas de sistema:} cadencia de telemetría a 2 Hz, coherencia de datos entre memoria compartida, archivos \texttt{CSV} y tramas \texttt{JSON}, detección de maniobras según umbrales configurados, y operación continua ante fallos de tarjeta microSD.
+	\item \textbf{Pruebas de campo:} estabilidad de adquisición en condiciones de vibración, conservación de fijación GNSS en recorridos, y correcta detección de eventos en escenarios de conducción real.
+\end{itemize}
+
 %----------------------------------------------------------------------------------------
+\section{Ensayos de hardware}
+\label{sec:ensayos-hardware}
 
-\section{Pruebas funcionales del hardware}
-\label{sec:pruebasHW}
+La preparación del hardware bajo prueba implicó dos etapas de montaje. En primer lugar, se integraron los módulos externos (NEO-M8N, LSM6DSO, HC-10 y el lector microSD) sobre una placa de pruebas conectada a la NUCLEO-F446RE, con el objetivo de validar la asignación de pines, los niveles de alimentación y la comunicación de cada periférico en sus respectivos buses. Una vez confirmado el comportamiento funcional de la integración completa con la PWA, el conjunto se trasladó al circuito impreso definitivo, donde se repitieron las comprobaciones en banco y se verificó la integridad del montaje.
 
-Esta sección resume los procedimientos aplicados para comprobar la alimentación, el cableado de periféricos y la señalización básica del circuito del prototipo, junto con los resultados observados en banco y en montaje sobre el vehículo. El detalle de mediciones, capturas y tablas comparativas se incorporará conforme avance la documentación de los ensayos.
+\subsection{Montaje en placa de pruebas}
+
+En esta etapa se cablearon los módulos al conector Morpho de la placa NUCLEO-F446RE, siguiendo la asignación de buses USART, I2C y SPI definida en el capítulo~\ref{sec:comunicaciones-implementacion}. Esta primera validación permitió comprobar de forma incremental cada subsistema antes de comprometer el diseño del circuito impreso.
+
+Dado que se utilizó el puerto USB provisto por la computadora host, el depurador de ST-LINK permitió evaluar en tiempo real el código del firmware. Se comprobó que el HC-10 se emparejara con el teléfono mediante Web Bluetooth, de modo que la PWA recibiera las tramas \texttt{JSON} generadas en el firmware.
+
+Las comprobaciones en esta etapa incluyeron continuidad y polaridad de cableado, validación de todos los periféricos y la creación de archivos de telemetría por horarios en la microSD. También se revisaron los niveles de alimentación y actividad de señales en los buses principales.
+
+\subsection{Montaje en circuito impreso}
+A COMPLETAR
+
+
+%----------------------------------------------------------------------------------------
+\section{Ensayos de firmware}
+\label{sec:ensayos-firmware}
+
+Las pruebas de firmware se organizaron en dos niveles: pruebas unitarias sobre funciones individuales y pruebas de módulo sobre conjuntos de archivos relacionados. Ambos niveles se ejecutaron en la computadora host, con aislamiento del hardware mediante el uso de  \textit{mocks} de la capa de hardware. El objetivo fue validar la lógica de controladores, servicios de telemetría, registro, enlace y detección de maniobras antes de la integración con el hardware real.
+
+\subsection{Herramientas y entorno}
+
+Las pruebas automatizadas se apoyaron en Ceedling como framework de integración, Unity para las aserciones y CMock para la generación automática de funciones \textit{mock}. Los tests se compilaron y ejecutaron en el host con GCC, sin requerir el microcontrolador. Esta estrategia permitió una iteración rápida durante el desarrollo y la detección temprana de errores de lógica.
+
+\subsection{Pruebas unitarias}
+
+Las pruebas unitarias se aplicaron a las funciones de cada módulo, utilizando las técnicas mencionadas previamente. Para cada función se identificaron los puntos de decisión, se determinaron los caminos de prueba y se establecieron casos de prueba que cubrieran validaciones de parámetros, manejo de errores y camino esperado. Las dependencias externas se reemplazaron por \textit{stubs} o \textit{mocks} según el caso.
+
+La tabla~\ref{tab:cobertura-unitaria} resume la cobertura de código alcanzada en el host por módulo y el total del conjunto de pruebas unitarias.
+
+\begin{table}[H]
+	\centering
+	\caption[Cobertura de pruebas unitarias]{Cobertura de código de las pruebas unitarias por módulo.}
+	\label{tab:cobertura-unitaria}
+	\setlength{\tabcolsep}{6pt}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\centering\arraybackslash}p{2.4cm}>{\centering\arraybackslash}p{2.4cm}>{\centering\arraybackslash}p{2.4cm}@{}}
+		\toprule
+		\textbf{Módulo} & \textbf{Líneas (\%)} & \textbf{Ramas (\%)} & \textbf{Funciones (\%)} \\
+		\midrule
+		\texttt{gps} &  &  &  \\
+		\texttt{lsm6dso} &  &  &  \\
+		\texttt{telemetry} &  &  &  \\
+		\texttt{bt\_module} &  &  &  \\
+		\texttt{sd\_logger} &  &  &  \\
+		\texttt{maneuver\_detect} &  &  &  \\
+		\midrule
+		\textbf{Total} &  &  &  \\
+		\bottomrule
+	\end{tabularx}
+\end{table}
+
+
+\subsection{Pruebas de módulo}
+
+Las pruebas de módulo verificaron la interacción entre funciones dentro de un mismo subsistema, incluyendo problemas de acoplamiento y coherencia de interfaces. Se aplicó la misma técnica CFT complementada con STT para el módulo \texttt{maneuver\_detect}, que implementa una máquina de estados de cuatro fases.
+
+La tabla~\ref{tab:unit-tests-resumen} resume el alcance verificado por ámbito funcional y el resultado obtenido.
+
+\begin{table}[H]
+	\centering
+	\caption[Resultados de pruebas unitarias]{Resumen de pruebas unitarias y de módulo por ámbito (a completar).}
+	\setlength{\tabcolsep}{5pt}
+	\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}X>{\centering\arraybackslash}p{2.2cm}>{\centering\arraybackslash}p{2cm}@{}}
+		\toprule
+		\textbf{Ámbito} & \textbf{Contenido verificado} & \textbf{Casos / cobertura} & \textbf{Resultado} \\
+		\midrule
+		\multicolumn{4}{c}{\textit{filas a completar}} \\
+		\bottomrule
+	\end{tabularx}
+	\label{tab:unit-tests-resumen}
+\end{table}
+
+La cobertura se revisó sobre los módulos críticos del firmware para asegurar que los caminos principales y los casos de error quedaran ejercitados.
+
+%----------------------------------------------------------------------------------------
+\section{Ensayos de integración}
+\label{sec:ensayos-integracion}
+
+%----------------------------------------------------------------------------------------
+\section{Análisis de resultados}
+\label{sec:analisis-resultados}
